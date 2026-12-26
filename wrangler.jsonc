@@ -1,0 +1,7 @@
+{
+  // Cloudflare hosting: `npm run deploy` publishes dist/ to this project.
+  "name": "strongathletic",
+  "compatibility_date": "2025-05-19",
+  "workers_dev": true,
+  "assets": { "directory": "./dist" }
+}

@@ -113,6 +113,7 @@ export function BuilderScreen({ initial, isNew, nav, onSave, onSaveAndStart }: B
               <ExerciseList
                 exercises={draft.exercises}
                 sharedWorkSec={draft.workSec}
+                sharedRestSec={draft.restSec}
                 onChange={(exercises) => update({ exercises })}
               />
             </section>

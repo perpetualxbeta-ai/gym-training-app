@@ -7,10 +7,16 @@ import type { Exercise } from '../types'
 interface ExerciseListProps {
   exercises: Exercise[]
   sharedWorkSec: number
+  sharedRestSec: number
   onChange: (exercises: Exercise[]) => void
 }
 
-export function ExerciseList({ exercises, sharedWorkSec, onChange }: ExerciseListProps) {
+export function ExerciseList({
+  exercises,
+  sharedWorkSec,
+  sharedRestSec,
+  onChange,
+}: ExerciseListProps) {
   // The row to focus when it mounts, so a new exercise can be typed straight away.
   const focusId = useRef<string | null>(null)
 
@@ -35,6 +41,7 @@ export function ExerciseList({ exercises, sharedWorkSec, onChange }: ExerciseLis
             number={i + 1}
             count={exercises.length}
             sharedWorkSec={sharedWorkSec}
+            sharedRestSec={sharedRestSec}
             shouldFocus={focusId.current === exercise.id}
             onChange={(next) => onChange(exercises.map((e) => (e.id === next.id ? next : e)))}
             onMove={(offset) => move(i, i + offset)}
@@ -59,6 +66,7 @@ interface ExerciseRowProps {
   number: number
   count: number
   sharedWorkSec: number
+  sharedRestSec: number
   shouldFocus: boolean
   onChange: (exercise: Exercise) => void
   onMove: (offset: 1 | -1) => void
@@ -67,10 +75,13 @@ interface ExerciseRowProps {
 }
 
 function ExerciseRow(props: ExerciseRowProps) {
-  const { exercise, number, count, sharedWorkSec, shouldFocus } = props
+  const { exercise, number, count, sharedWorkSec, sharedRestSec, shouldFocus } = props
   const { onChange, onMove, onRemove, onEnter } = props
   const [editingTime, setEditingTime] = useState(false)
   const name = exercise.name || `exercise ${number}`
+  const workSec = exercise.workSec ?? sharedWorkSec
+  const restSec = exercise.restSec ?? sharedRestSec
+  const isCustom = exercise.workSec !== undefined || exercise.restSec !== undefined
 
   return (
     <li className="rounded-2xl bg-surface p-3">
@@ -101,13 +112,13 @@ function ExerciseRow(props: ExerciseRowProps) {
         <button
           type="button"
           aria-expanded={editingTime}
-          aria-label={`Work time for ${name}: ${exercise.workSec ?? sharedWorkSec} seconds`}
+          aria-label={`Times for ${name}: ${workSec} seconds work, ${restSec} seconds rest`}
           onClick={() => setEditingTime(!editingTime)}
           className="h-14 flex-1 rounded-xl bg-raised px-3 text-left text-base leading-tight font-semibold"
         >
-          {exercise.workSec ?? sharedWorkSec}s work
+          {workSec}s work
           <span className="block font-normal text-muted">
-            {exercise.workSec === undefined ? 'Same for all' : 'Custom'}
+            {restSec > 0 ? `${restSec}s rest` : 'No rest'}
           </span>
         </button>
         <RowButton icon="up" label={`Move ${name} up`} disabled={number === 1} onClick={() => onMove(-1)} />
@@ -126,10 +137,18 @@ function ExerciseRow(props: ExerciseRowProps) {
             unit="seconds"
             step={5}
             {...LIMITS.workSec}
-            value={exercise.workSec ?? sharedWorkSec}
-            onChange={(workSec) => onChange({ ...exercise, workSec })}
+            value={workSec}
+            onChange={(next) => onChange({ ...exercise, workSec: next })}
           />
-          {exercise.workSec !== undefined && (
+          <Stepper
+            label="Rest after"
+            unit="seconds"
+            step={5}
+            {...LIMITS.restSec}
+            value={restSec}
+            onChange={(next) => onChange({ ...exercise, restSec: next })}
+          />
+          {isCustom && (
             <button
               type="button"
               onClick={() => {
@@ -138,7 +157,7 @@ function ExerciseRow(props: ExerciseRowProps) {
               }}
               className="h-14 rounded-xl bg-raised text-base font-semibold"
             >
-              Use the same time as the others
+              Use the shared times
             </button>
           )}
         </div>

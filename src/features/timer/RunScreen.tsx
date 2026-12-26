@@ -75,6 +75,11 @@ export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps)
       : `Round ${step.round} of ${config.rounds}`
   const headline =
     step.phase === 'work' ? step.exercise : step.phase === 'rest' ? 'Rest' : 'Get ready'
+  // Back-to-back exercises have no rest screen to announce the next one.
+  const next = engine.steps[engine.index + 1]
+  const upNext =
+    step.phase !== 'work' ? step.exercise : next?.phase === 'work' ? next.exercise : null
+  const showUpNext = upNext !== null && (config.mode === 'circuit' || step.phase !== 'work')
   const digitSize =
     countdown.length <= 2
       ? 'text-[min(86vw,46dvh)] short:text-[34dvh]'
@@ -109,16 +114,18 @@ export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps)
           <div aria-live="polite" className="max-w-full short:max-w-1/2">
             <h1
               className={`type-wide line-clamp-2 leading-[1.05] wrap-break-word ${
-                headline.length > 14
-                  ? 'text-[min(9vw,3.5rem,8dvh)]'
-                  : 'text-[min(12vw,4.5rem,10dvh)]'
+                headline.length > 24
+                  ? 'text-[min(7vw,2.75rem,7dvh)]'
+                  : headline.length > 14
+                    ? 'text-[min(9vw,3.5rem,8dvh)]'
+                    : 'text-[min(12vw,4.5rem,10dvh)]'
               }`}
             >
               {headline}
             </h1>
-            {step.phase !== 'work' && (
+            {showUpNext && (
               <p className="mt-2 line-clamp-2 text-[min(6.5vw,2rem,6dvh)] leading-tight font-bold">
-                Up Next: {step.exercise}
+                Up Next: {upNext}
               </p>
             )}
           </div>

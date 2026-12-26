@@ -55,7 +55,11 @@ export function finalizeTimer(config: TimerConfig): TimerConfig {
 
 type Loose = Record<string, unknown>
 const isObject = (v: unknown): v is Loose => typeof v === 'object' && v !== null
-const text = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback)
+/** Timers can also arrive by link, so sizes are capped as well as types checked. */
+const MAX_NAME = 40
+const MAX_EXERCISES = 50
+const text = (v: unknown, fallback = '') =>
+  typeof v === 'string' ? v.slice(0, MAX_NAME) : fallback
 const number = (v: unknown, { min, max }: { min: number; max: number }, fallback: number) =>
   typeof v === 'number' && Number.isFinite(v)
     ? Math.min(max, Math.max(min, Math.round(v)))
@@ -65,6 +69,7 @@ function parseExercise(raw: unknown): Exercise[] {
   if (!isObject(raw)) return []
   const exercise: Exercise = { id: text(raw.id) || newId(), name: text(raw.name) }
   if (typeof raw.workSec === 'number') exercise.workSec = number(raw.workSec, LIMITS.workSec, 40)
+  if (typeof raw.restSec === 'number') exercise.restSec = number(raw.restSec, LIMITS.restSec, 20)
   return [exercise]
 }
 
@@ -72,7 +77,9 @@ export function parseTimers(raw: unknown): TimerConfig[] {
   if (!Array.isArray(raw)) return []
   return raw.filter(isObject).map((item) => {
     const base = newTimer()
-    const exercises = Array.isArray(item.exercises) ? item.exercises.flatMap(parseExercise) : []
+    const exercises = Array.isArray(item.exercises)
+      ? item.exercises.slice(0, MAX_EXERCISES).flatMap(parseExercise)
+      : []
     return finalizeTimer({
       id: text(item.id) || base.id,
       title: text(item.title),

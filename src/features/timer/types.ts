@@ -3,6 +3,8 @@ export interface Exercise {
   name: string
   /** Overrides the shared work time when set. */
   workSec?: number
+  /** Overrides the shared rest that follows this exercise when set. 0 means no rest. */
+  restSec?: number
 }
 
 export interface TimerConfig {

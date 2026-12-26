@@ -1,0 +1,18 @@
+{
+  "source": "https://www.youtube.com/watch?v=OykDjqQqudY",
+  "title": "ATHLEAN-X 6 Minute Abs",
+  "mode": "circuit",
+  "prepareSec": 10,
+  "workSec": 60,
+  "restSec": 0,
+  "rounds": 1,
+  "exercises": [
+    {"name": "Hands Back Raises", "workSec": 60},
+    {"name": "Drunken Mountain Climbers", "workSec": 30},
+    {"name": "Cross Knee Planks", "workSec": 60, "restSec": 30},
+    {"name": "Scissor V-Ups", "workSec": 60},
+    {"name": "Starfish Crunch", "workSec": 30, "restSec": 30},
+    {"name": "Upper Circle Crunches Clockwise", "workSec": 30},
+    {"name": "Upper Circle Crunches Counterclockwise", "workSec": 30}
+  ]
+}

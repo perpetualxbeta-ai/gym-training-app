@@ -10,6 +10,7 @@ npm run dev         # http, on your Wi-Fi
 npm run dev:https   # https with a self-signed certificate
 npm run build       # production build in dist/
 npm run preview     # serve dist/ on your Wi-Fi
+npm run deploy      # build and publish to Cloudflare
 ```
 
 ## What works at which address
@@ -25,6 +26,12 @@ Chrome allows some features only on a trusted HTTPS address.
 Upload `dist/` to any static host. All URLs are relative, so a subfolder works too. Timers are
 saved per address, so ones made on the dev server don't carry over to the hosted app.
 
+## Workouts from videos
+
+`workouts/` holds workouts as JSON. `npm run link workouts/<name>.json` prints a link that opens
+the app with that timer filled in, ready to save. Each exercise can set its own `workSec` and
+`restSec`; anything left out uses the shared values.
+
 ## Code
 
 - `src/App.tsx`: list of tabs. Add the workout logger here.
@@ -32,6 +39,7 @@ saved per address, so ones made on the dev server don't carry over to the hosted
   - `plan.ts` turns a timer into a list of intervals.
   - `engine.ts` runs them, with no React or browser APIs.
   - `coach.ts` decides what is said and beeped.
+  - `link.ts` reads timers from links.
   - `config.ts` holds presets, limits and parsing of saved data.
 - `src/lib/`: audio, speech, wake lock and storage, shared by all features.
 - `src/components/`: shared controls.

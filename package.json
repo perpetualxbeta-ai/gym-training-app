@@ -11,6 +11,8 @@
     "dev:https": "vite --host --mode https",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
+    "deploy": "npm run build && npx --yes wrangler@4 deploy",
+    "link": "node scripts/timer-link.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

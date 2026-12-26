@@ -1,10 +1,11 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { unlockAudio } from '../../lib/audio'
 import { unlockSpeech } from '../../lib/speech'
 import { useStoredState } from '../../lib/storage'
 import { parseSound, parseTimers } from './config'
 import { BuilderScreen } from './BuilderScreen'
 import { HomeScreen } from './HomeScreen'
+import { takeLinkedTimer } from './link'
 import { RunScreen } from './RunScreen'
 import type { TimerConfig } from './types'
 import { useScreen } from './useScreen'
@@ -14,6 +15,19 @@ export function TimerFeature() {
   const [sound, saveSound] = useStoredState('gym.sound.v1', parseSound)
   const [saveFailed, setSaveFailed] = useState(false)
   const { screen, guard, open, back, leave, stay } = useScreen()
+
+  // A timer link opens in the builder, to look over and save.
+  const atHome = screen.name === 'home'
+  useEffect(() => {
+    if (!atHome) return
+    const receive = () => {
+      const config = takeLinkedTimer()
+      if (config) open({ name: 'builder', config, isNew: true })
+    }
+    receive()
+    window.addEventListener('hashchange', receive)
+    return () => window.removeEventListener('hashchange', receive)
+  }, [atHome, open])
 
   // Runs inside the tap on a start button, which is what lets Chrome play sound.
   const start = useCallback(
