@@ -24,8 +24,9 @@ Prices, limits and menus were checked in December 2026 and may have changed.
 - The first deploy opens a browser window to authorize Wrangler, Cloudflare's upload tool.
 - Wrangler's warning recommending `cf` can be ignored.
 
-**Pick the address before installing.** Saved timers and the installed app belong to one address.
-Renaming the project means installing again and losing saved timers.
+**Pick the address before installing.** Saved timers, the workout log and the installed app belong to one
+address. Renaming the project means installing again and losing saved timers. Download a backup of the
+log first.
 
 ## Testing on a phone
 
@@ -34,7 +35,7 @@ Renaming the project means installing again and losing saved timers.
 - `npm run dev:https` has a self-signed certificate. That is enough for wake lock, but not for
   installing or offline use.
 - Office, condo and gym Wi-Fi often stop devices from reaching each other. A phone hotspot works.
-- `crypto.randomUUID` doesn't exist on plain HTTP, so `newId` in `config.ts` avoids it.
+- `crypto.randomUUID` doesn't exist on plain HTTP, so `newId` in `src/lib/id.ts` avoids it.
 
 ## Installed app and updates
 
@@ -69,8 +70,58 @@ Renaming the project means installing again and losing saved timers.
 - Gemini's free tier covers up to 8 hours of YouTube video a day. Google calls this a preview.
 - **This repo is public, so never commit an API key.** Each person enters their own in the app.
 
+## Workout log
+
+**Designing the input**
+
+- Hevy shows the previous performance beside each set, and Strong tags sets as warm-up, failure or
+  drop sets. The log borrows both ideas.
+- Hevy and Strong use a table with a tick per set. This app uses large steppers and one
+  "Save set" button instead. Values filled in from last time are then never mistaken for sets
+  that were done, and the buttons are easy to hit mid-workout.
+- Real notes needed more than weight x reps: ignition sets, effective reps (ER), plates, kg per
+  side, and carries with no reps.
+- Android can close the app between sets. Every set is saved as it's logged, with no "Finish" step,
+  and the app reopens on the last tab used.
+
+**Reading an old spreadsheet**
+
+- Handwritten cells vary too much to parse them all. Of 123 real records, 48 could be read fully as
+  sets. The rest are kept word for word as remarks, which is safer than guessing.
+- Apple Numbers adds a time when it exports dates, as in "18 Oct 2026 12:00 AM", with a narrow
+  no-break space (U+202F) before AM. It looks like a normal space but doesn't match one. In a
+  JavaScript regular expression, `\s` matches both.
+- The first importer skipped columns whose date it couldn't read and said nothing, so most of a sheet
+  could have gone missing. It now names what it leaves out. Test imports with a real export, not
+  only with pasted cells.
+- One sheet can mix date styles, such as 18 Oct 26, 18 Dec 2026 and 19/12/2026.
+
+**Copying to Google Sheets**
+
+- A web page can't write to a sheet by itself. An Apps Script inside the sheet needs no server and no
+  Google sign-in in the app. It runs only in Google Sheets, not in Apple Numbers.
+- Apps Script web apps don't answer the browser's CORS preflight request. Sending the JSON as a plain
+  string, with no `Content-Type` header set, avoids the preflight.
+- "Who has access: Anyone" is needed because the app doesn't sign in, so a key in the script
+  protects the data. `@OnlyCurrentDoc` limits the script to its own spreadsheet.
+- Only changed days are sent, and only those are replaced. Sending the whole log would let a new,
+  empty phone wipe the sheet.
+- After editing the script, deploy it as a new version of the same deployment. A new deployment gets
+  a new address, which would have to be entered in the app again.
+- As of 26 December 2026 the sync has been tested only against a simulated spreadsheet.
+
+**Keeping records private**
+
+- The log is in `localStorage`, so it belongs to one phone and one address. Clearing site data
+  erases it.
+- **Exports and backups saved in the project folder can end up in this public repo.** `.gitignore`
+  covers the usual file types, but keep personal records outside the folder. It doesn't protect
+  files uploaded through GitHub's website.
+
 ## Development
 
+- Screen readers read a back arrow labelled "Back" the same as the "Back" muscle group, so the arrow
+  is labelled "Go back".
 - Keep `node_modules` out of iCloud Drive if syncing gets slow. It holds thousands of files.
 - Run `npm install` on the computer that will run the app. Some packages are specific to macOS
   or Linux.
