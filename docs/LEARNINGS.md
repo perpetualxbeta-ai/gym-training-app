@@ -108,7 +108,11 @@ log first.
   empty phone wipe the sheet.
 - After editing the script, deploy it as a new version of the same deployment. A new deployment gets
   a new address, which would have to be entered in the app again.
-- As of 26 December 2026 the sync has been tested only against a simulated spreadsheet.
+- First connected to a real Google Sheet on 26 December 2026. The app's existing records were copied
+  to the "App log" tab. Later edits, removals and offline catch-up have been tested only against a
+  simulated spreadsheet.
+- Google's permission screen lists only "spreadsheets that this application has been installed in",
+  which is `@OnlyCurrentDoc` at work. It calls the script "Untitled project" unless it's renamed.
 
 **Keeping records private**
 
