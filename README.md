@@ -13,6 +13,8 @@ npm run preview     # serve dist/ on your Wi-Fi
 npm run deploy      # build and publish to Cloudflare
 ```
 
+See [docs/LEARNINGS.md](docs/LEARNINGS.md) for hosting choices, Android quirks and other lessons.
+
 ## What works at which address
 
 Chrome allows some features only on a trusted HTTPS address.
@@ -23,7 +25,8 @@ Chrome allows some features only on a trusted HTTPS address.
 | Screen stays on             | no            | yes                 | yes               |
 | Install, offline            | no            | no                  | yes               |
 
-Upload `dist/` to any static host. All URLs are relative, so a subfolder works too. Timers are
+The app is hosted on Cloudflare: `npm run deploy` publishes it. All URLs are relative, so `dist/`
+also works on other static hosts and in a subfolder. Timers are
 saved per address, so ones made on the dev server don't carry over to the hosted app.
 
 ## Workouts from videos
