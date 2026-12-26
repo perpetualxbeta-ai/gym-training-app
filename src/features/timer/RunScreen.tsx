@@ -1,0 +1,246 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
+import { Icon, type IconName } from '../../components/Icon'
+import { useThemeColor } from '../../lib/useThemeColor'
+import { CompleteView } from './components/CompleteView'
+import { SoundToggles } from './components/SoundToggles'
+import { WorkoutStrip } from './components/WorkoutStrip'
+import type { WorkoutEngine } from './engine'
+import type { ScreenNav } from './nav'
+import { buildSteps, describeTimer, formatClock, formatCountdown, totalMs } from './plan'
+import type { SoundSettings, TimerConfig } from './types'
+import { useWorkout } from './useWorkout'
+
+interface RunScreenProps {
+  config: TimerConfig
+  sound: SoundSettings
+  onSoundChange: (sound: SoundSettings) => void
+  nav: ScreenNav
+}
+
+const PHASE_COLOR = { prepare: '#D97706', work: '#059669', rest: '#2563EB' }
+
+export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps) {
+  const steps = useMemo(() => buildSteps(config), [config])
+  const { engine, play, pause, skip, reset } = useWorkout(steps, sound)
+  const { step, status } = engine
+  const complete = status === 'complete'
+
+  useThemeColor(complete ? '#35295C' : PHASE_COLOR[step.phase])
+
+  // Leaving or resetting mid-workout pauses and asks first: sweaty thumbs hit things.
+  const [asking, setAsking] = useState<'leave' | 'reset' | null>(null)
+  const resumeAfter = useRef(false)
+  const inProgress = !complete && !(status === 'idle' && engine.index === 0)
+
+  const ask = (what: 'leave' | 'reset') => {
+    resumeAfter.current = engine.status === 'running'
+    pause()
+    setAsking(what)
+  }
+  const latestAsk = useRef(ask)
+  latestAsk.current = ask
+
+  const { guard } = nav
+  useEffect(() => {
+    guard.current = () => {
+      if (inProgress) latestAsk.current('leave')
+      return inProgress
+    }
+    return () => {
+      guard.current = null
+    }
+  }, [guard, inProgress])
+
+  if (complete) {
+    return (
+      <CompleteView
+        title={config.title}
+        elapsedMs={engine.elapsedMs}
+        summary={describeTimer(config)}
+        onDone={nav.leave}
+        onAgain={() => {
+          reset()
+          play()
+        }}
+      />
+    )
+  }
+
+  const running = status === 'running'
+  const countdown = formatCountdown(engine.secondsLeft)
+  const progress =
+    config.mode === 'circuit'
+      ? `Exercise ${step.exerciseNumber}/${config.exercises.length} • Round ${step.round}/${config.rounds}`
+      : `Round ${step.round} of ${config.rounds}`
+  const headline =
+    step.phase === 'work' ? step.exercise : step.phase === 'rest' ? 'Rest' : 'Get ready'
+  const digitSize =
+    countdown.length <= 2
+      ? 'text-[min(86vw,46dvh)] short:text-[34dvh]'
+      : countdown.length <= 4
+        ? 'text-[min(56vw,46dvh)] short:text-[34dvh]'
+        : 'text-[min(42vw,46dvh)] short:text-[34dvh]'
+
+  return (
+    <div className={`phase phase-${step.phase} fixed inset-0 z-50 overflow-hidden`}>
+      <TimeUsedShade engine={engine} />
+      <div className="safe-top safe-bottom relative mx-auto flex h-full max-w-3xl flex-col gap-3 px-4">
+        <header className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-label="End workout"
+            onClick={nav.back}
+            className="grid size-14 shrink-0 place-items-center rounded-2xl bg-(--phase-control)"
+          >
+            <Icon name="close" className="size-7" />
+          </button>
+          <p className="min-w-0 flex-1 line-clamp-2 text-center text-lg leading-tight font-bold">{config.title}</p>
+          <SoundToggles compact sound={sound} onChange={onSoundChange} />
+        </header>
+
+        <WorkoutProgress engine={engine} />
+        <div className="flex items-baseline justify-between gap-3 text-xl font-bold tabular-nums">
+          <p>{progress}</p>
+          <p>{formatClock(workoutSecondsLeft(engine))} left</p>
+        </div>
+
+        <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[3dvh] text-center short:flex-row short:gap-10">
+          <div aria-live="polite" className="max-w-full short:max-w-1/2">
+            <h1
+              className={`type-wide line-clamp-2 leading-[1.05] wrap-break-word ${
+                headline.length > 14
+                  ? 'text-[min(9vw,3.5rem,8dvh)]'
+                  : 'text-[min(12vw,4.5rem,10dvh)]'
+              }`}
+            >
+              {headline}
+            </h1>
+            {step.phase !== 'work' && (
+              <p className="mt-2 line-clamp-2 text-[min(6.5vw,2rem,6dvh)] leading-tight font-bold">
+                Up Next: {step.exercise}
+              </p>
+            )}
+          </div>
+          <p role="timer" className={`type-digits ${digitSize}`}>
+            {countdown}
+          </p>
+          <p className="h-7 text-xl leading-7 font-bold short:hidden">{status === 'paused' ? 'Paused' : ''}</p>
+        </main>
+
+        <div className="grid grid-cols-[1fr_1.6fr_1fr] gap-3">
+          <ControlButton
+            icon="reset"
+            label="Reset"
+            onClick={() => (inProgress ? ask('reset') : reset())}
+          />
+          <button
+            type="button"
+            onClick={running ? pause : play}
+            className="flex h-24 flex-col items-center justify-center gap-1 rounded-3xl bg-(--phase-ink) text-xl font-bold text-(--phase) short:h-18 short:flex-row short:gap-3"
+          >
+            <Icon name={running ? 'pause' : 'play'} className="size-10" />
+            {running ? 'Pause' : 'Play'}
+          </button>
+          <ControlButton icon="skip" label="Skip" onClick={skip} />
+        </div>
+      </div>
+
+      {asking && (
+        <ConfirmDialog
+          title={asking === 'leave' ? 'End this workout?' : 'Start over?'}
+          body={
+            asking === 'leave'
+              ? 'You’ll go back to your timers and lose your place.'
+              : 'The timer goes back to the beginning.'
+          }
+          confirmLabel={asking === 'leave' ? 'End workout' : 'Reset'}
+          cancelLabel="Keep going"
+          onCancel={() => {
+            setAsking(null)
+            nav.stay()
+            if (resumeAfter.current) play()
+          }}
+          onConfirm={() => {
+            setAsking(null)
+            if (asking === 'leave') nav.leave()
+            else reset()
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+function workoutSecondsLeft(engine: WorkoutEngine) {
+  const later = totalMs(engine.steps.slice(engine.index + 1))
+  return engine.secondsLeft + Math.round(later / 1000)
+}
+
+interface ControlButtonProps {
+  icon: IconName
+  label: string
+  onClick: () => void
+}
+
+function ControlButton({ icon, label, onClick }: ControlButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex h-24 flex-col items-center justify-center gap-1 rounded-3xl bg-(--phase-control) text-xl font-bold short:h-18 short:flex-row short:gap-3"
+    >
+      <Icon name={icon} className="size-8" />
+      {label}
+    </button>
+  )
+}
+
+/** Runs `draw` every frame, outside React, for motion smoother than once a second. */
+function useFrame(draw: () => void) {
+  const latest = useRef(draw)
+  latest.current = draw
+  useEffect(() => {
+    let id = 0
+    const loop = () => {
+      latest.current()
+      id = requestAnimationFrame(loop)
+    }
+    loop()
+    return () => cancelAnimationFrame(id)
+  }, [])
+}
+
+const fractionUsed = (engine: WorkoutEngine) => 1 - engine.remainingMs / engine.step.durationMs
+
+/** The phase color drains from the top as the interval runs out, readable across a room. */
+function TimeUsedShade({ engine }: { engine: WorkoutEngine }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useFrame(() => {
+    if (ref.current) ref.current.style.transform = `scaleY(${fractionUsed(engine)})`
+  })
+  return (
+    <div ref={ref} aria-hidden="true" className="absolute inset-0 origin-top bg-(--phase-shade)" />
+  )
+}
+
+function WorkoutProgress({ engine }: { engine: WorkoutEngine }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const total = useMemo(() => totalMs(engine.steps), [engine])
+  useFrame(() => {
+    if (!ref.current) return
+    const before = totalMs(engine.steps.slice(0, engine.index))
+    const position = (before + engine.step.durationMs - engine.remainingMs) / total
+    ref.current.style.left = `${position * 100}%`
+  })
+  return (
+    <div className="rounded-xl bg-canvas p-1.5">
+      <div className="relative">
+        <WorkoutStrip steps={engine.steps} className="h-4" />
+        <div ref={ref} aria-hidden="true" className="absolute -inset-y-1.5 right-0 bg-canvas/50">
+          <div className="absolute inset-y-0 -left-0.5 w-1 bg-white" />
+        </div>
+      </div>
+    </div>
+  )
+}

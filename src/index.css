@@ -1,0 +1,107 @@
+@import '@fontsource-variable/archivo/wdth.css';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Archivo Variable', system-ui, sans-serif;
+
+  --color-canvas: #0f172a;
+  --color-surface: #1b2541;
+  --color-raised: #2a375c;
+  --color-line: #45557f;
+  --color-ink: #f8fafc;
+  --color-muted: #a9b6d0;
+  --color-danger: #fda4af;
+
+  --color-prepare: #d97706;
+  --color-work: #059669;
+  --color-rest: #2563eb;
+  --color-done: #35295c;
+}
+
+/* A phone on its side: too short to stack the headline and digits. */
+@custom-variant short (@media (orientation: landscape) and (max-height: 540px));
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    overscroll-behavior-y: none;
+  }
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+  }
+  button:active:not(:disabled) {
+    filter: brightness(0.86);
+  }
+  :focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 2px;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+}
+
+/* Archivo's width axis does the display work: wide for titles, condensed for digits. */
+@utility type-wide {
+  font-stretch: 118%;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+@utility type-digits {
+  font-stretch: 62%;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 0.8;
+}
+@utility safe-top {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+@utility safe-bottom {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+/* Each phase sets the ink and the "time used" shade that stay legible on its color. */
+.phase {
+  transition: background-color 200ms linear;
+  color: var(--phase-ink);
+}
+.phase-prepare {
+  background-color: var(--color-prepare);
+  --phase: var(--color-prepare);
+  --phase-ink: #17120a;
+  --phase-shade: rgb(255 255 255 / 0.16);
+  --phase-control: rgb(0 0 0 / 0.14);
+}
+.phase-work {
+  background-color: var(--color-work);
+  --phase: var(--color-work);
+  --phase-ink: #fff;
+  --phase-shade: rgb(0 0 0 / 0.24);
+  --phase-control: rgb(0 0 0 / 0.28);
+}
+.phase-rest {
+  background-color: var(--color-rest);
+  --phase: var(--color-rest);
+  --phase-ink: #fff;
+  --phase-shade: rgb(0 0 0 / 0.24);
+  --phase-control: rgb(0 0 0 / 0.28);
+}
+.phase-done {
+  background-color: var(--color-done);
+  --phase: var(--color-done);
+  --phase-ink: #fff;
+  --phase-shade: transparent;
+  --phase-control: rgb(255 255 255 / 0.14);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
