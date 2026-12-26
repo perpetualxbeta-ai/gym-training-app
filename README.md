@@ -28,7 +28,13 @@ saved per address, so ones made on the dev server don't carry over to the hosted
 
 ## Workouts from videos
 
-`workouts/` holds workouts as JSON. `npm run link workouts/<name>.json` prints a link that opens
+**In the app:** "Timer from YouTube" sends a public video's link to Google's Gemini, which watches
+it and returns the exercises and times. The timer opens for review before it's saved. Each person
+adds their own free key from [Google AI Studio](https://aistudio.google.com/apikey). It is kept in
+that phone's `localStorage` and never belongs in this repo. Once installed, the app is also in
+Android's share sheet. The models and prompt are in `src/features/timer/convertVideo.ts`.
+
+**By link:** `workouts/` holds workouts as JSON. `npm run link workouts/<name>.json` prints a link that opens
 the app with that timer filled in, ready to save. Each exercise can set its own `workSec` and
 `restSec`; anything left out uses the shared values.
 
@@ -39,7 +45,8 @@ the app with that timer filled in, ready to save. Each exercise can set its own 
   - `plan.ts` turns a timer into a list of intervals.
   - `engine.ts` runs them, with no React or browser APIs.
   - `coach.ts` decides what is said and beeped.
-  - `link.ts` reads timers from links.
+  - `link.ts` reads timers from links and videos from the share sheet.
+  - `convertVideo.ts` turns a video into a timer.
   - `config.ts` holds presets, limits and parsing of saved data.
 - `src/lib/`: audio, speech, wake lock and storage, shared by all features.
 - `src/components/`: shared controls.

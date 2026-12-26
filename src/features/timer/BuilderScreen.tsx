@@ -12,6 +12,8 @@ import type { TimerConfig } from './types'
 interface BuilderScreenProps {
   initial: TimerConfig
   isNew: boolean
+  /** Shown at the top. Marks a converted video, which is worth a warning before discarding. */
+  note?: string
   nav: ScreenNav
   onSave: (config: TimerConfig) => void
   onSaveAndStart: (config: TimerConfig) => void
@@ -25,13 +27,14 @@ const MODES = [
 const textInput =
   'h-16 w-full rounded-2xl bg-surface px-5 text-xl font-semibold placeholder:font-normal placeholder:text-muted'
 
-export function BuilderScreen({ initial, isNew, nav, onSave, onSaveAndStart }: BuilderScreenProps) {
+export function BuilderScreen(props: BuilderScreenProps) {
+  const { initial, isNew, note, nav, onSave, onSaveAndStart } = props
   const [draft, setDraft] = useState(initial)
   const [askDiscard, setAskDiscard] = useState(false)
   const update = (changes: Partial<TimerConfig>) => setDraft((d) => ({ ...d, ...changes }))
 
   const steps = useMemo(() => buildSteps(draft), [draft])
-  const dirty = JSON.stringify(draft) !== JSON.stringify(initial)
+  const dirty = note !== undefined || JSON.stringify(draft) !== JSON.stringify(initial)
 
   const { guard } = nav
   useEffect(() => {
@@ -60,6 +63,7 @@ export function BuilderScreen({ initial, isNew, nav, onSave, onSaveAndStart }: B
 
       <main className="flex-1 overflow-y-auto overscroll-contain">
         <div className="mx-auto grid max-w-xl grid-cols-1 gap-6 px-4 pt-2 pb-8">
+          {note && <p className="rounded-2xl bg-surface p-4 text-lg">{note}</p>}
           <label className="grid grid-cols-1 gap-2 text-lg font-semibold">
             Workout title
             <input
@@ -182,8 +186,8 @@ export function BuilderScreen({ initial, isNew, nav, onSave, onSaveAndStart }: B
 
       {askDiscard && (
         <ConfirmDialog
-          title="Discard your changes?"
-          body="This timer hasn’t been saved."
+          title={isNew ? 'Discard this timer?' : 'Discard your changes?'}
+          body={isNew ? 'It hasn’t been saved.' : 'The timer will stay as it was.'}
           confirmLabel="Discard"
           cancelLabel="Keep editing"
           onConfirm={nav.leave}

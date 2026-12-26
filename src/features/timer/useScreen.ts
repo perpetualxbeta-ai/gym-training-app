@@ -3,7 +3,8 @@ import type { TimerConfig } from './types'
 
 export type Screen =
   | { name: 'home' }
-  | { name: 'builder'; config: TimerConfig; isNew: boolean }
+  | { name: 'builder'; config: TimerConfig; isNew: boolean; note?: string }
+  | { name: 'video'; url: string }
   | { name: 'run'; config: TimerConfig }
 
 /**

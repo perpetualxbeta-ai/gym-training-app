@@ -1,0 +1,21 @@
+{
+  "source": "https://www.youtube.com/watch?v=8LX2qgk6pgA",
+  "title": "Chris Heria 10 Minute Full Body",
+  "mode": "circuit",
+  "prepareSec": 10,
+  "workSec": 40,
+  "restSec": 20,
+  "rounds": 1,
+  "exercises": [
+    {"name": "Squat Jumps"},
+    {"name": "Alternating Reverse Lunges"},
+    {"name": "Side Lunges"},
+    {"name": "Diamond to Regular Push-ups"},
+    {"name": "Dips"},
+    {"name": "Body Rows"},
+    {"name": "Reverse Plank Raises"},
+    {"name": "Pike Push-ups"},
+    {"name": "Leg Raises"},
+    {"name": "Sit-ups, Switch Arms Halfway"}
+  ]
+}

@@ -5,10 +5,11 @@ import { useStoredState } from '../../lib/storage'
 import { parseSound, parseTimers } from './config'
 import { BuilderScreen } from './BuilderScreen'
 import { HomeScreen } from './HomeScreen'
-import { takeLinkedTimer } from './link'
+import { takeLinkedTimer, takeSharedVideo } from './link'
 import { RunScreen } from './RunScreen'
 import type { TimerConfig } from './types'
 import { useScreen } from './useScreen'
+import { VideoScreen } from './VideoScreen'
 
 export function TimerFeature() {
   const [timers, saveTimers] = useStoredState('gym.timers.v1', parseTimers)
@@ -16,13 +17,15 @@ export function TimerFeature() {
   const [saveFailed, setSaveFailed] = useState(false)
   const { screen, guard, open, back, leave, stay } = useScreen()
 
-  // A timer link opens in the builder, to look over and save.
+  // A timer link opens in the builder, a shared video in the converter.
   const atHome = screen.name === 'home'
   useEffect(() => {
     if (!atHome) return
     const receive = () => {
       const config = takeLinkedTimer()
       if (config) open({ name: 'builder', config, isNew: true })
+      const video = takeSharedVideo()
+      if (video !== null) open({ name: 'video', url: video })
     }
     receive()
     window.addEventListener('hashchange', receive)
@@ -57,6 +60,7 @@ export function TimerFeature() {
       <BuilderScreen
         initial={screen.config}
         isNew={screen.isNew}
+        note={screen.note}
         nav={nav}
         onSave={(config) => {
           store(config)
@@ -70,6 +74,15 @@ export function TimerFeature() {
       />
     )
   }
+  if (screen.name === 'video') {
+    return (
+      <VideoScreen
+        initialUrl={screen.url}
+        nav={nav}
+        onConverted={(config, note) => open({ name: 'builder', config, isNew: true, note })}
+      />
+    )
+  }
   return (
     <HomeScreen
       timers={timers}
@@ -78,6 +91,7 @@ export function TimerFeature() {
       onSoundChange={saveSound}
       onStart={start}
       onCreate={(config) => open({ name: 'builder', config, isNew: true })}
+      onAddVideo={() => open({ name: 'video', url: '' })}
       onEdit={(config) => open({ name: 'builder', config, isNew: false })}
       onDelete={(id) => setSaveFailed(!saveTimers(timers.filter((t) => t.id !== id)))}
     />

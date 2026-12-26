@@ -1,3 +1,4 @@
+import { findYouTubeUrl } from '../../lib/youtube'
 import { newId, parseTimers } from './config'
 import type { TimerConfig } from './types'
 
@@ -20,4 +21,13 @@ export function takeLinkedTimer(): TimerConfig | null {
   } catch {
     return null
   }
+}
+
+/** The video when the app was opened from Android's share sheet (`share_target` in the manifest). */
+export function takeSharedVideo(): string | null {
+  const params = new URLSearchParams(location.search)
+  const shared = ['url', 'text', 'title'].flatMap((name) => params.get(name) ?? [])
+  if (shared.length === 0) return null
+  history.replaceState(history.state, '', location.pathname + location.hash)
+  return findYouTubeUrl(shared.join(' ')) ?? shared.join(' ').slice(0, 200)
 }

@@ -1,0 +1,20 @@
+{
+  "source": "https://www.youtube.com/watch?v=zzD80vCLq0Y",
+  "title": "ATHLEAN-X 10 Minute Home Abs",
+  "mode": "circuit",
+  "prepareSec": 10,
+  "workSec": 60,
+  "restSec": 30,
+  "rounds": 1,
+  "exercises": [
+    {"name": "Ab Halos Clockwise", "workSec": 30, "restSec": 0},
+    {"name": "Ab Halos Counterclockwise", "workSec": 30},
+    {"name": "Frog Crunches"},
+    {"name": "Russian Rows"},
+    {"name": "Thread the Needle, First Side", "workSec": 30, "restSec": 0},
+    {"name": "Thread the Needle, Second Side", "workSec": 30},
+    {"name": "Black Widow Knee Slides"},
+    {"name": "Frog Circles"},
+    {"name": "Sliding Ab Tucks"}
+  ]
+}

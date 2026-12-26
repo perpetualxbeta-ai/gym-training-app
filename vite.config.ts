@@ -28,6 +28,12 @@ export default defineConfig(({ mode }) => ({
         background_color: '#0F172A',
         theme_color: '#0F172A',
         categories: ['fitness', 'health'],
+        // Puts the app in Android's share sheet, so YouTube can share a video to it.
+        share_target: {
+          action: './',
+          method: 'GET',
+          params: { title: 'title', text: 'text', url: 'url' },
+        },
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

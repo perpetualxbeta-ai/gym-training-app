@@ -14,12 +14,13 @@ interface HomeScreenProps {
   onSoundChange: (sound: SoundSettings) => void
   onStart: (config: TimerConfig) => void
   onCreate: (config: TimerConfig) => void
+  onAddVideo: () => void
   onEdit: (config: TimerConfig) => void
   onDelete: (id: string) => void
 }
 
 export function HomeScreen(props: HomeScreenProps) {
-  const { timers, sound, saveFailed, onSoundChange, onStart, onCreate, onEdit, onDelete } = props
+  const { timers, sound, saveFailed, onSoundChange, onStart, onCreate, onAddVideo, onEdit, onDelete } = props
   const [deleting, setDeleting] = useState<TimerConfig | null>(null)
 
   return (
@@ -73,6 +74,13 @@ export function HomeScreen(props: HomeScreenProps) {
         className="flex h-18 shrink-0 items-center justify-center gap-3 rounded-3xl bg-raised text-xl font-bold"
       >
         <Icon name="plus" /> New timer
+      </button>
+      <button
+        type="button"
+        onClick={onAddVideo}
+        className="flex h-18 shrink-0 items-center justify-center gap-3 rounded-3xl bg-raised text-xl font-bold"
+      >
+        <Icon name="play" /> Timer from YouTube
       </button>
 
       {deleting && (
