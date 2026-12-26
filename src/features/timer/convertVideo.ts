@@ -1,4 +1,5 @@
-import { newId, parseTimers } from './config'
+import { newId } from '../../lib/id'
+import { parseTimers } from './config'
 import type { TimerConfig } from './types'
 
 /** Tried in order: the next one is used if a model is retired, busy or over its limit. */

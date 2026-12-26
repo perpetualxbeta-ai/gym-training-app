@@ -9,6 +9,7 @@ const paths = {
     <path d="M4.5 5v14L15 12zM16.5 5h3v14h-3z" fill="currentColor" stroke="none" />
   ),
   reset: <path d="M4 5v5h5M4.6 14.5A8 8 0 1 0 6.4 6.6L4 10" />,
+  back: <path d="M19 12H5M11 6l-6 6 6 6" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,

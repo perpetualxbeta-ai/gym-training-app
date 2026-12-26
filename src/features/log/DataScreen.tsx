@@ -1,0 +1,134 @@
+import { useMemo, useState } from 'react'
+import { bigButton, SaveFailed, ScreenFrame } from './components'
+import { readImport } from './importSheet'
+import { formatDate, mergeLog, today } from './log'
+import { SheetSection } from './SheetSection'
+import type { Log } from './types'
+
+interface DataScreenProps {
+  log: Log
+  saveFailed: boolean
+  onBack: () => void
+  /** Returns false if the device refused to save. */
+  onImport: (log: Log) => boolean
+  onSheetConnected: (fromSheet: Log) => boolean
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+export function DataScreen(props: DataScreenProps) {
+  const { log, saveFailed, onBack, onImport, onSheetConnected } = props
+  const [source, setSource] = useState('')
+  const [done, setDone] = useState('')
+  const found = useMemo(() => (source.trim() ? readImport(source) : null), [source])
+
+  const change = (text: string) => {
+    setSource(text)
+    setDone('')
+  }
+
+  const runImport = () => {
+    if (!found) return
+    const { log: next, added, skipped } = mergeLog(log, found.log)
+    if (!onImport(next)) return
+    setSource('')
+    setDone(
+      `Added ${plural(added, 'record')}.` +
+        (skipped > 0 ? ` Left out ${skipped} already in your log.` : ''),
+    )
+  }
+
+  const download = () => {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(log)], { type: 'application/json' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `workout-log-${today()}.json`
+    link.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  }
+
+  return (
+    <ScreenFrame title="Import, back up, sync" onBack={onBack}>
+      {saveFailed && <SaveFailed />}
+      <section className="grid grid-cols-1 gap-3">
+        <h2 className="text-xl font-bold">Import</h2>
+        <p className="text-lg text-muted">
+          Copy your whole spreadsheet, including the row of dates, and paste it here. Or choose a CSV
+          or backup file. What you’ve already logged isn’t changed.
+        </p>
+        <textarea
+          aria-label="Paste your records"
+          placeholder="Paste here"
+          value={source}
+          onChange={(e) => change(e.target.value)}
+          rows={5}
+          spellCheck={false}
+          className="w-full rounded-2xl bg-surface p-4 text-base placeholder:text-muted"
+        />
+        <label className={`${bigButton} cursor-pointer bg-raised focus-within:outline-3 focus-within:outline-white`}>
+          Choose a file
+          <input
+            type="file"
+            accept=".json,.csv,.tsv,.txt,application/json,text/*"
+            className="sr-only"
+            onChange={async (e) => {
+              const input = e.currentTarget
+              const file = input.files?.[0]
+              if (file) change(await file.text())
+              input.value = ''
+            }}
+          />
+        </label>
+        {source.trim() && !found && (
+          <p role="alert" className="text-lg text-danger">
+            This doesn’t look like a workout sheet or backup. The sheet needs a first row that starts
+            with “Exercise” and has a date above each column.
+          </p>
+        )}
+        {found && (
+          <>
+            <p className="rounded-2xl bg-surface p-4 text-lg">
+              Found {plural(found.log.exercises.length, 'exercise')} and {plural(found.log.days.length, 'day')}
+              {found.log.days.length > 0 &&
+                `, from ${formatDate(found.log.days.at(-1)!.date)} to ${formatDate(found.log.days[0].date)}`}
+              .
+            </p>
+            {found.undated.length > 0 && (
+              <p role="alert" className="text-lg text-danger">
+                Some records will be left out because their date couldn’t be read:{' '}
+                {found.undated.join(', ')}. Write dates like 18 Oct 2026.
+              </p>
+            )}
+            <button type="button" onClick={runImport} className={`${bigButton} bg-work`}>
+              Import
+            </button>
+          </>
+        )}
+        {done && (
+          <p role="status" className="rounded-2xl bg-surface p-4 text-lg">
+            {done}
+          </p>
+        )}
+      </section>
+
+      <section className="mt-4 grid grid-cols-1 gap-3">
+        <h2 className="text-xl font-bold">Back up</h2>
+        <p className="text-lg text-muted">
+          Clearing Chrome’s site data erases the log on this phone, so save a copy now and then. Import the file to restore it.
+        </p>
+        <button
+          type="button"
+          disabled={log.days.length === 0}
+          onClick={download}
+          className={`${bigButton} bg-raised`}
+        >
+          Download backup
+        </button>
+      </section>
+
+      <div className="mt-4">
+        <SheetSection onConnected={onSheetConnected} />
+      </div>
+    </ScreenFrame>
+  )
+}

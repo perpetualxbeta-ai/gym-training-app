@@ -1,3 +1,4 @@
+import { newId } from '../../lib/id'
 import type { Exercise, SoundSettings, TimerConfig } from './types'
 
 export const LIMITS = {
@@ -8,10 +9,6 @@ export const LIMITS = {
 } as const
 
 export const DEFAULT_EXERCISE = 'Work'
-
-// crypto.randomUUID is missing on plain-HTTP addresses, such as the dev server over Wi-Fi.
-export const newId = () =>
-  Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
 
 export const newExercise = (name = ''): Exercise => ({ id: newId(), name })
 

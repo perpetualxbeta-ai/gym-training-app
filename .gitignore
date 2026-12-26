@@ -4,3 +4,12 @@ dev-dist
 .wrangler
 *.local
 .DS_Store
+# Files Claude delivers here can hold private workout records and keys.
+Claude outputs
+# Personal records: this repo is public.
+*.csv
+*.tsv
+*.numbers
+*.xlsx
+workout-log-*.json
+workout-history*.json

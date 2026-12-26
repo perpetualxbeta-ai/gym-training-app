@@ -1,5 +1,6 @@
+import { newId } from '../../lib/id'
 import { findYouTubeUrl } from '../../lib/youtube'
-import { newId, parseTimers } from './config'
+import { parseTimers } from './config'
 import type { TimerConfig } from './types'
 
 const PREFIX = '#add='

@@ -1,6 +1,6 @@
 # Gym Timer
 
-HIIT, Tabata and circuit timer with voice coaching. An installable, offline web app for Android Chrome.
+HIIT, Tabata and circuit timer with voice coaching, and a workout log. An installable, offline web app for Android Chrome.
 
 Needs Node 22.12 or newer (or 20.19+).
 
@@ -41,9 +41,51 @@ Android's share sheet. The models and prompt are in `src/features/timer/convertV
 the app with that timer filled in, ready to save. Each exercise can set its own `workSec` and
 `restSec`; anything left out uses the shared values.
 
+## Workout log
+
+The Log tab records exercises by day: weight, reps, sets, type of set and remarks. Each set is
+saved as it is logged, and starts from what you did last time. An "ignition" set is the long first
+set of a myo-rep block, and ER is the effective reps that follow it.
+
+**Import, sync** reads a spreadsheet with one exercise per row and one date per column (paste
+it, or choose a CSV file), or a backup file. The expected layout is in
+`src/features/log/importSheet.ts`. Dates with slashes are read day first. Cells the app can't fully
+read as sets are kept word for word as remarks. Importing again adds only what is missing.
+
+The log is kept in that phone's `localStorage`. **This repo is public, so never commit your
+records, backups or sheet key.**
+
+### Google Sheet sync
+
+Workouts can also be copied to a spreadsheet you own. It is one-way: edits in the sheet don't come
+back. Set it up on a computer:
+
+1. Open the spreadsheet and choose **Extensions > Apps Script**.
+2. Replace the code there with `scripts/google-sheet-sync.gs`. Set `KEY` to 16 or more random
+   letters and numbers, and save.
+3. Choose **Deploy > New deployment**, and **Web app** as the type. Set **Execute as** to
+   yourself and **Who has access** to **Anyone**.
+4. Deploy, and allow access when asked. Google warns that the app isn't verified, because it is
+   your own script.
+5. Copy the address ending in `/exec`. In the app, open **Log > Import, sync** and enter the
+   address and the key.
+
+"Anyone" lets the app reach the script without a Google sign-in, so the key is what protects the
+data. The script can only open the spreadsheet it is in, and only touches its "App log" tab.
+
+Changed days are sent a few seconds after a change, or when the phone is next online. Each send
+replaces only those days. Connecting first merges what the sheet already has into the phone, which
+is also how to restore the log on a new phone. Log on one phone at a time: if two edit the same
+day, the last one to sync wins.
+
 ## Code
 
-- `src/App.tsx`: list of tabs. Add the workout logger here.
+- `src/App.tsx`: list of tabs.
+- `src/features/log/`: the workout log.
+  - `log.ts` holds all reading and changing of the log, with no React or browser APIs.
+  - `importSheet.ts` turns a spreadsheet into a log.
+  - `sheetSync.ts` copies changed days to a Google Sheet, and `sheetRows.ts` makes its rows.
+  - `useScreens.ts` keeps its screens in step with Android's back button.
 - `src/features/timer/`: the timer.
   - `plan.ts` turns a timer into a list of intervals.
   - `engine.ts` runs them, with no React or browser APIs.

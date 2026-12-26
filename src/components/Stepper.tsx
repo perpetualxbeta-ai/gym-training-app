@@ -9,10 +9,13 @@ interface StepperProps {
   max: number
   step?: number
   unit?: string
+  /** Allows typed values such as 12.5. */
+  decimals?: boolean
 }
 
 /** Large -/+ buttons (hold to repeat) around a number that can also be typed. */
-export function Stepper({ label, value, onChange, min, max, step = 1, unit }: StepperProps) {
+export function Stepper(props: StepperProps) {
+  const { label, value, onChange, min, max, step = 1, unit, decimals = false } = props
   const id = useId()
   const [draft, setDraft] = useState<string | null>(null)
   const latest = useRef(value)
@@ -30,9 +33,11 @@ export function Stepper({ label, value, onChange, min, max, step = 1, unit }: St
   }
 
   const type = (text: string) => {
-    const digits = text.replace(/\D/g, '').slice(0, 4)
+    const digits = decimals
+      ? (text.replace(',', '.').match(/\d{0,4}(\.\d{0,2})?/)?.[0] ?? '')
+      : text.replace(/\D/g, '').slice(0, 4)
     setDraft(digits)
-    if (digits !== '') onChange(Math.min(max, Math.max(min, Number(digits))))
+    if (/\d/.test(digits)) onChange(Math.min(max, Math.max(min, Number(digits))))
   }
 
   return (
@@ -51,7 +56,7 @@ export function Stepper({ label, value, onChange, min, max, step = 1, unit }: St
         <input
           id={id}
           type="text"
-          inputMode="numeric"
+          inputMode={decimals ? 'decimal' : 'numeric'}
           autoComplete="off"
           enterKeyHint="done"
           value={draft ?? String(value)}
