@@ -55,6 +55,22 @@ In a workout file, set `"untilDone": true` and optionally `"target": "10 slow re
 exercise can have a `"description"` of how to do it, up to 300 characters. See
 `workouts/athlean-x-overhead-shoulder-fix.json`.
 
+## Activity
+
+The Activity tab shows streaks, badges, the last 12 weeks, and effort and pain over time. It counts both
+timers and logged exercises:
+
+- A day is active if you logged an exercise, or used a timer or corrective routine for at least a minute,
+  even if you ended it early.
+- The streak counts weeks in a row that met your goal, which is 3 active days until you change it. Weeks
+  start on Monday. The current week can't break the streak until it's over. A new goal applies from
+  the current week and leaves earlier weeks as they were.
+- Effort and pain are optional. Rate a timer when it completes, or later from the Activity tab, and an
+  exercise on its screen in the log. Tap a rating again to clear it.
+
+Timer sessions and goals are in `localStorage`, and in the log's backup file. The Google Sheet gets the
+ratings of logged exercises, in its Sets column, but not timer sessions.
+
 ## Workout log
 
 The Log tab records exercises by day: weight, reps, sets, type of set and remarks. Each set is
@@ -95,6 +111,9 @@ day, the last one to sync wins.
 ## Code
 
 - `src/App.tsx`: list of tabs.
+- `src/features/activity/`: streaks, badges and ratings.
+  - `activity.ts` holds timer sessions and works out streaks and badges, with no React.
+  - `rating.ts` holds the effort and pain scales, which the log uses too.
 - `src/features/log/`: the workout log.
   - `log.ts` holds all reading and changing of the log, with no React or browser APIs.
   - `importSheet.ts` turns a spreadsheet into a log.

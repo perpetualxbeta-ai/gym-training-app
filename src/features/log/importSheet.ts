@@ -1,9 +1,13 @@
+import { toIsoDate } from '../../lib/date'
 import { newId } from '../../lib/id'
-import { findWeight, makeSets, MAX_NAME, MAX_NOTE, parseLog, sameName, toIsoDate } from './log'
+import { parseActivity, type Activity } from '../activity/activity'
+import { findWeight, makeSets, MAX_NAME, MAX_NOTE, parseLog, sameName } from './log'
 import type { Entry, Log, LoggedSet, SetKind } from './types'
 
 export interface ImportResult {
   log: Log
+  /** Timer sessions and goals, from a backup. */
+  activity?: Activity
   /** Columns and rows with records that were left out, because their date couldn't be read. */
   undated: string[]
 }
@@ -22,8 +26,11 @@ export interface ImportResult {
 export function readImport(source: string): ImportResult | null {
   if (source.trimStart().startsWith('{')) {
     try {
-      const log = parseLog(JSON.parse(source))
-      return log.exercises.length > 0 ? { log, undated: [] } : null
+      const raw = JSON.parse(source)
+      const log = parseLog(raw)
+      const activity = parseActivity(raw.activity)
+      const isEmpty = log.exercises.length === 0 && activity.sessions.length === 0
+      return isEmpty ? null : { log, activity, undated: [] }
     } catch {
       return null
     }

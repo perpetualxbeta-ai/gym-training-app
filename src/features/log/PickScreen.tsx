@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { Icon } from '../../components/Icon'
+import { formatDate } from '../../lib/date'
 import { bigButton, ScreenFrame, textInput } from './components'
-import { describeEntry, formatDate, GROUPS, historyOf, sameName } from './log'
+import { describeEntry, GROUPS, historyOf, sameName } from './log'
 import type { Log } from './types'
 
 interface PickScreenProps {

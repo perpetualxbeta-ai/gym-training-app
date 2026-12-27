@@ -1,6 +1,7 @@
 import { Icon } from '../../components/Icon'
+import { formatDate } from '../../lib/date'
 import { bigButton, SaveFailed, ScreenFrame, textInput } from './components'
-import { describeEntry, findDay, formatDate, MAX_NAME } from './log'
+import { describeEntry, findDay, MAX_NAME } from './log'
 import type { Log } from './types'
 
 interface DayScreenProps {

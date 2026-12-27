@@ -2,6 +2,16 @@ import { useCallback, useEffect, useState } from 'react'
 import { unlockAudio } from '../../lib/audio'
 import { unlockSpeech } from '../../lib/speech'
 import { useStoredState } from '../../lib/storage'
+import {
+  ACTIVITY_KEY,
+  addSession,
+  makeSession,
+  parseActivity,
+  rateSession,
+  type Activity,
+} from '../activity/activity'
+import { parseLog } from '../log/log'
+import { LOG_KEY } from '../log/sheetSync'
 import { parseSound, parseTimers } from './config'
 import { BuilderScreen } from './BuilderScreen'
 import { HomeScreen } from './HomeScreen'
@@ -11,9 +21,12 @@ import type { TimerConfig } from './types'
 import { useScreen } from './useScreen'
 import { VideoScreen } from './VideoScreen'
 
-export function TimerFeature() {
+export function TimerFeature({ onOpenActivity }: { onOpenActivity: () => void }) {
   const [timers, saveTimers] = useStoredState('gym.timers.v1', parseTimers)
   const [sound, saveSound] = useStoredState('gym.sound.v1', parseSound)
+  const [activity, saveActivity] = useStoredState(ACTIVITY_KEY, parseActivity)
+  // Only read here: logged workouts count towards the same streak.
+  const [log] = useStoredState(LOG_KEY, parseLog)
   const [saveFailed, setSaveFailed] = useState(false)
   const { screen, guard, open, back, leave, stay } = useScreen()
 
@@ -50,10 +63,28 @@ export function TimerFeature() {
     setSaveFailed(!saveTimers(next))
   }
 
+  const storeActivity = (next: Activity) => setSaveFailed(!saveActivity(next))
+
   const nav = { guard, back, leave, stay }
 
   if (screen.name === 'run') {
-    return <RunScreen config={screen.config} sound={sound} onSoundChange={saveSound} nav={nav} />
+    return (
+      <RunScreen
+        config={screen.config}
+        sound={sound}
+        activity={activity}
+        log={log}
+        saveFailed={saveFailed}
+        onSoundChange={saveSound}
+        onRecord={(elapsedMs, finished) => {
+          const session = makeSession(screen.config.title, elapsedMs, finished)
+          storeActivity(addSession(activity, session))
+          return session.id
+        }}
+        onRate={(id, rating) => storeActivity(rateSession(activity, id, rating))}
+        nav={nav}
+      />
+    )
   }
   if (screen.name === 'builder') {
     return (
@@ -86,6 +117,9 @@ export function TimerFeature() {
   return (
     <HomeScreen
       timers={timers}
+      activity={activity}
+      log={log}
+      onOpenActivity={onOpenActivity}
       sound={sound}
       saveFailed={saveFailed}
       onSoundChange={saveSound}

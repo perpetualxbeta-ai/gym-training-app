@@ -1,11 +1,13 @@
 import { useState } from 'react'
+import { Choices } from '../../components/Choices'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Icon } from '../../components/Icon'
 import { Stepper } from '../../components/Stepper'
-import { bigButton, Choices, HistoryList, SaveFailed, ScreenFrame } from './components'
+import { formatDate } from '../../lib/date'
+import { RatingInput } from '../activity/RatingInput'
+import { bigButton, HistoryList, SaveFailed, ScreenFrame } from './components'
 import {
   findEntry,
-  formatDate,
   formatSets,
   historyOf,
   KINDS,
@@ -167,6 +169,11 @@ export function ExerciseScreen(props: ExerciseScreenProps) {
         </section>
       )}
 
+      <RatingInput
+        value={entry ?? {}}
+        onChange={(rating) => onChange((current) => ({ ...current, ...rating }))}
+      />
+
       <label className="grid grid-cols-1 gap-2 text-lg font-semibold">
         Remarks (optional)
         <textarea
@@ -202,12 +209,12 @@ export function ExerciseScreen(props: ExerciseScreenProps) {
       {askRemove && (
         <ConfirmDialog
           title={`Remove ${exercise.name}?`}
-          body="This deletes its sets and remarks for this day."
+          body="This deletes its sets, ratings and remarks for this day."
           confirmLabel="Remove"
           cancelLabel="Keep it"
           onCancel={() => setAskRemove(false)}
           onConfirm={() => {
-            onChange((e) => ({ ...e, sets: [], note: '' }))
+            onChange((e) => ({ exerciseId: e.exerciseId, sets: [], note: '' }))
             onBack()
           }}
         />

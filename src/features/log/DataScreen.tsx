@@ -1,23 +1,28 @@
 import { useMemo, useState } from 'react'
+import { formatDate, today } from '../../lib/date'
+import { mergeActivity, type Activity } from '../activity/activity'
 import { bigButton, SaveFailed, ScreenFrame } from './components'
 import { readImport } from './importSheet'
-import { formatDate, mergeLog, today } from './log'
+import { mergeLog } from './log'
 import { SheetSection } from './SheetSection'
 import type { Log } from './types'
 
 interface DataScreenProps {
   log: Log
+  activity: Activity
   saveFailed: boolean
   onBack: () => void
   /** Returns false if the device refused to save. */
   onImport: (log: Log) => boolean
+  /** Returns false if the device refused to save. */
+  onImportActivity: (activity: Activity) => boolean
   onSheetConnected: (fromSheet: Log) => boolean
 }
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export function DataScreen(props: DataScreenProps) {
-  const { log, saveFailed, onBack, onImport, onSheetConnected } = props
+  const { log, activity, saveFailed, onBack, onImport, onImportActivity, onSheetConnected } = props
   const [source, setSource] = useState('')
   const [done, setDone] = useState('')
   const found = useMemo(() => (source.trim() ? readImport(source) : null), [source])
@@ -31,15 +36,18 @@ export function DataScreen(props: DataScreenProps) {
     if (!found) return
     const { log: next, added, skipped } = mergeLog(log, found.log)
     if (!onImport(next)) return
+    const nextActivity = found.activity && mergeActivity(activity, found.activity)
+    if (nextActivity && !onImportActivity(nextActivity)) return
+    const timers = (nextActivity ?? activity).sessions.length - activity.sessions.length
     setSource('')
     setDone(
-      `Added ${plural(added, 'record')}.` +
+      `Added ${plural(added, 'record')}${timers > 0 ? ` and ${plural(timers, 'timer session')}` : ''}.` +
         (skipped > 0 ? ` Left out ${skipped} already in your log.` : ''),
     )
   }
 
   const download = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(log)], { type: 'application/json' }))
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ ...log, activity })], { type: 'application/json' }))
     const link = document.createElement('a')
     link.href = url
     link.download = `workout-log-${today()}.json`
@@ -91,6 +99,9 @@ export function DataScreen(props: DataScreenProps) {
               Found {plural(found.log.exercises.length, 'exercise')} and {plural(found.log.days.length, 'day')}
               {found.log.days.length > 0 &&
                 `, from ${formatDate(found.log.days.at(-1)!.date)} to ${formatDate(found.log.days[0].date)}`}
+              {found.activity &&
+                found.activity.sessions.length > 0 &&
+                `, and ${plural(found.activity.sessions.length, 'timer session')}`}
               .
             </p>
             {found.undated.length > 0 && (
@@ -114,11 +125,12 @@ export function DataScreen(props: DataScreenProps) {
       <section className="mt-4 grid grid-cols-1 gap-3">
         <h2 className="text-xl font-bold">Back up</h2>
         <p className="text-lg text-muted">
-          Clearing Chrome’s site data erases the log on this phone, so save a copy now and then. Import the file to restore it.
+          Clearing Chrome’s site data erases the log and your timer activity on this phone, so save a copy now and then. Import the file to
+          restore them. Your saved timers aren’t included.
         </p>
         <button
           type="button"
-          disabled={log.days.length === 0}
+          disabled={log.days.length === 0 && activity.sessions.length === 0}
           onClick={download}
           className={`${bigButton} bg-raised`}
         >

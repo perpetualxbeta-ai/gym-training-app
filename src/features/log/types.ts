@@ -1,3 +1,5 @@
+import type { Rating } from '../activity/rating'
+
 export type Unit = 'kg' | 'kg/side' | 'lb' | 'plates'
 
 /**
@@ -23,7 +25,7 @@ export interface Exercise {
 }
 
 /** One exercise on one day. */
-export interface Entry {
+export interface Entry extends Rating {
   exerciseId: string
   sets: LoggedSet[]
   note: string

@@ -18,6 +18,12 @@ const paths = {
   down: <path d="M12 5v14M6 13l6 6 6-6" />,
   trash: <path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13" />,
   edit: <path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z" />,
+  flame: (
+    <path d="M12 2.5c.6 3.6 6 6 6 11.5a6 6 0 0 1-12 0c0-2.2 1-3.8 2.3-5 .2 1.6.9 2.5 1.9 3C10.6 8.5 10.5 5.5 12 2.5z" fill="currentColor" stroke="none" />
+  ),
+  badge: (
+    <path d="M12 2l2.9 6.2 6.6.8-4.9 4.6 1.3 6.7L12 17l-5.9 3.3 1.3-6.7L2.5 9l6.6-.8z" fill="currentColor" stroke="none" />
+  ),
   voice: (
     <path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
   ),

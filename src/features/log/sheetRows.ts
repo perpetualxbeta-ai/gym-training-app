@@ -1,8 +1,12 @@
 import { newId } from '../../lib/id'
+import { describeRating, hasRating, parseRating, type Rating } from '../activity/rating'
 import { formatSets, parseLog, sameName } from './log'
 import type { Log } from './types'
 
-/** Date, workout, muscle group, exercise, sets, remarks, and the sets as JSON for restoring. */
+/**
+ * Date, workout, muscle group, exercise, sets with effort and pain, remarks, and the app's data as
+ * JSON for restoring. A new column would need the script in each person's sheet to be replaced.
+ */
 export type SheetRow = string[]
 
 /** The rows for some days. A day with a title but no exercises gets a row of its own. */
@@ -12,15 +16,20 @@ export function toRows(log: Log, dates: string[]): SheetRow[] {
     .filter((day) => dates.includes(day.date))
     .flatMap((day) => {
       if (day.entries.length === 0) return [[day.date, day.title, '', '', '', '', '']]
-      return day.entries.map(({ exerciseId, sets, note }) => {
-        const exercise = exercises.get(exerciseId)
-        const data = sets.length > 0 ? JSON.stringify(sets) : ''
+      return day.entries.map((entry) => {
+        const { sets, note, effort, pain } = entry
+        const exercise = exercises.get(entry.exerciseId)
+        const data = hasRating(entry)
+          ? JSON.stringify({ sets, effort, pain })
+          : sets.length > 0
+            ? JSON.stringify(sets)
+            : ''
         return [
           day.date,
           day.title,
           exercise?.group ?? '',
           exercise?.name ?? '',
-          formatSets(sets),
+          [formatSets(sets), describeRating(entry)].filter(Boolean).join('. '),
           note,
           data,
         ]
@@ -39,20 +48,25 @@ export function fromRows(raw: unknown): Log {
     if (!name) continue
     let exercise = exercises.find((e) => sameName(e.name, name))
     if (!exercise) exercises.push((exercise = { id: newId(), name, group }))
-    const sets = readSets(data)
+    const saved = readData(data)
     // A row typed by hand has no app data, so its text is kept as a remark.
-    const remark = sets.length > 0 ? note : [setsText, note].filter(Boolean).join('. ')
-    day.entries.push({ exerciseId: exercise.id, sets, note: remark })
+    const remark = saved ? note : [setsText, note].filter(Boolean).join('. ')
+    day.entries.push({ exerciseId: exercise.id, sets: [], ...saved, note: remark })
   }
   return parseLog({ exercises, days: [...days.values()] })
 }
 
-function readSets(data: string | undefined): unknown[] {
+/** A list of sets, or an object with sets and a rating. Null if there is nothing in it. */
+function readData(data: string | undefined): (Rating & { sets: unknown[] }) | null {
   try {
-    const sets: unknown = JSON.parse(data || '[]')
-    return Array.isArray(sets) ? sets : []
+    const raw: unknown = JSON.parse(data || 'null')
+    if (Array.isArray(raw)) return raw.length > 0 ? { sets: raw } : null
+    if (typeof raw !== 'object' || raw === null) return null
+    const { sets } = raw as { sets?: unknown }
+    const saved = { sets: Array.isArray(sets) ? sets : [], ...parseRating(raw) }
+    return saved.sets.length > 0 || hasRating(saved) ? saved : null
   } catch {
-    return []
+    return null
   }
 }
 

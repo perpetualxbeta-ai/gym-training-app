@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useStoredState } from '../../lib/storage'
+import { ACTIVITY_KEY, parseActivity } from '../activity/activity'
 import { DataScreen } from './DataScreen'
 import { DayScreen } from './DayScreen'
 import { EditExerciseScreen } from './EditExerciseScreen'
@@ -13,8 +14,9 @@ import { LOG_KEY, markChanged } from './sheetSync'
 import type { Log } from './types'
 import { useScreens, type Screen } from './useScreens'
 
-export function WorkoutLogFeature() {
+export function WorkoutLogFeature({ onOpenActivity }: { onOpenActivity: () => void }) {
   const [log, saveLog] = useStoredState(LOG_KEY, parseLog)
+  const [activity, saveActivity] = useStoredState(ACTIVITY_KEY, parseActivity)
   const [saveFailed, setSaveFailed] = useState(false)
   // For answers from the sheet, which can arrive after more has been logged.
   const latest = useRef(log)
@@ -125,7 +127,13 @@ export function WorkoutLogFeature() {
             log={log}
             saveFailed={saveFailed}
             onBack={back}
+            activity={activity}
             onImport={store}
+            onImportActivity={(next) => {
+              const saved = saveActivity(next)
+              setSaveFailed(!saved)
+              return saved
+            }}
             onSheetConnected={joinSheet}
           />
         )
@@ -137,7 +145,9 @@ export function WorkoutLogFeature() {
       <div inert={screen !== undefined}>
         <HomeScreen
           log={log}
+          activity={activity}
           saveFailed={saveFailed}
+          onOpenActivity={onOpenActivity}
           onOpenDay={(date) => open({ name: 'day', date })}
           onOpenHistory={() => open({ name: 'pick' })}
           onOpenData={() => open({ name: 'data' })}
