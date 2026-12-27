@@ -47,6 +47,8 @@ log first.
 - A reload looks like it should update the app, but it only downloads the new version. We tested an old
   version twice that way. The button also takes about two seconds to appear. To force an update, close
   every tab or the installed app, and open it again.
+- The running version is at the bottom of **Log > Import, sync**. Its number is the count of commits, so
+  it rises by itself, and `npm run deploy` prints the number it is publishing.
 - When testing, check that the new version is running, by a line of text that changed, before
   trusting a result.
 - An app installed from a deleted site keeps opening from its offline copy and never updates.
