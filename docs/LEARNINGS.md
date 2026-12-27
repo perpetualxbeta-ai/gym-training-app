@@ -170,7 +170,8 @@ log first.
   before this feature, or added late for a past day, count by themselves.
 - Goals are stored with the week they start in. With a single goal, raising it would erase past streaks.
 - A session is saved when the timer completes, before it's rated, because Android can close the app
-  on that screen.
+  on that screen. For a test run, the person takes it out again there. Asking first would lose real
+  workouts whenever the question went unanswered.
 - Ratings are words, not 1 to 10. Five large buttons are easier to hit mid-workout than ten small ones.
 - The sheet's script writes exactly seven columns, and a wider row would make it fail. Effort and pain
   therefore go in the Sets column as text and in the hidden app data, so nobody has to redeploy it.
