@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Choices } from '../../components/Choices'
 import { newId } from '../../lib/id'
 import { bigButton, ScreenFrame, textInput } from './components'
-import { GROUPS, MAX_NAME, sameName } from './log'
+import { GuidanceInput } from './Guidance'
+import { GROUPS, MAX_NAME, sameName, withGuidance } from './log'
 import type { Exercise, Log } from './types'
 
 interface EditExerciseScreenProps {
@@ -18,6 +19,7 @@ export function EditExerciseScreen(props: EditExerciseScreenProps) {
   const { log, exercise, suggestedName = '', onBack, onSave } = props
   const [name, setName] = useState(exercise?.name ?? suggestedName)
   const [group, setGroup] = useState(exercise?.group ?? '')
+  const [guidance, setGuidance] = useState(exercise?.guidance ?? '')
   const isTaken = log.exercises.some((e) => e.id !== exercise?.id && sameName(e.name, name))
   const groups = [...new Set([...GROUPS, ...log.exercises.map((e) => e.group)])]
 
@@ -29,7 +31,9 @@ export function EditExerciseScreen(props: EditExerciseScreenProps) {
         <button
           type="button"
           disabled={name.trim() === '' || group === '' || isTaken}
-          onClick={() => onSave({ id: exercise?.id ?? newId(), name: name.trim(), group })}
+          onClick={() =>
+            onSave(withGuidance({ id: exercise?.id ?? newId(), name: name.trim(), group }, guidance.trim()))
+          }
           className={`${bigButton} bg-work`}
         >
           Save exercise
@@ -66,6 +70,7 @@ export function EditExerciseScreen(props: EditExerciseScreenProps) {
           className="grid-cols-2"
         />
       </section>
+      <GuidanceInput value={guidance} onChange={setGuidance} />
     </ScreenFrame>
   )
 }

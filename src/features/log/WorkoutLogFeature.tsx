@@ -7,7 +7,15 @@ import { EditExerciseScreen } from './EditExerciseScreen'
 import { ExerciseScreen } from './ExerciseScreen'
 import { HistoryScreen } from './HistoryScreen'
 import { HomeScreen } from './HomeScreen'
-import { mergeLog, parseLog, removeDay, saveExercise, setTitle, updateEntry } from './log'
+import {
+  mergeLog,
+  parseLog,
+  removeDay,
+  saveExercise,
+  setTitle,
+  updateEntry,
+  withGuidance,
+} from './log'
 import { PickScreen } from './PickScreen'
 import { changedDates } from './sheetRows'
 import { LOG_KEY, markChanged } from './sheetSync'
@@ -120,6 +128,9 @@ export function WorkoutLogFeature({ openDate, onOpenActivity }: WorkoutLogFeatur
               saveFailed={saveFailed}
               onBack={back}
               onChange={(change) => store(updateEntry(log, date, exerciseId, change))}
+              onGuidanceChange={(guidance) =>
+                store(saveExercise(log, withGuidance(exercise, guidance)))
+              }
             />
           )
         )

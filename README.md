@@ -89,6 +89,11 @@ For exercises without weights, choose **Bodyweight** as the unit. The weight is 
 2.5 kg for a vest. Choose **Time held** for planks and dead hangs. **Total** is for reps or time added up over
 the workout, such as 100 pull-ups in as many sets as it took.
 
+**Guidance** is your own free text on doing an exercise safely, up to 2,000 characters. It belongs to the exercise,
+so it shows each time you log it, while remarks belong to one day. Add it while logging, or under
+**Exercises > (exercise) > Edit**. Cues numbered #1, #2 and so on get a line each, even if typed in one
+run, and links become buttons. It is in the backup file, but isn't copied to a connected Google Sheet.
+
 **Delete this workout** removes everything logged that day, also from a connected Google Sheet.
 
 **Import, sync** reads a spreadsheet with one exercise per row and one date per column (paste
@@ -130,6 +135,7 @@ day, the last one to sync wins.
   - `rating.ts` holds the effort and pain scales, which the log uses too.
 - `src/features/log/`: the workout log.
   - `log.ts` holds all reading and changing of the log, with no React or browser APIs.
+  - `guidanceLines.ts` splits an exercise's guidance into lines and links.
   - `importSheet.ts` turns a spreadsheet into a log.
   - `sheetSync.ts` copies changed days to a Google Sheet, and `sheetRows.ts` makes its rows.
   - `useScreens.ts` keeps its screens in step with Android's back button.

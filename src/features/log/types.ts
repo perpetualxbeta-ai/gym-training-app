@@ -26,6 +26,8 @@ export interface Exercise {
   id: string
   name: string
   group: string
+  /** The person's own notes on doing it safely. Unlike an entry's note, it stays from day to day. */
+  guidance?: string
 }
 
 /** One exercise on one day. */
