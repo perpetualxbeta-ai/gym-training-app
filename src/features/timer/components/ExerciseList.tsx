@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react'
 import { Icon, type IconName } from '../../../components/Icon'
 import { Stepper } from '../../../components/Stepper'
-import { LIMITS, MAX_DESCRIPTION, MAX_TARGET, newExercise } from '../config'
+import { isUntilDone, LIMITS, MAX_DESCRIPTION, MAX_TARGET, newExercise } from '../config'
 import type { Exercise } from '../types'
+import { EndingChoice } from './EndingChoice'
 
 interface ExerciseListProps {
   exercises: Exercise[]
   sharedWorkSec: number
+  sharedUntilDone: boolean
   sharedRestSec: number
   onChange: (exercises: Exercise[]) => void
 }
@@ -14,6 +16,7 @@ interface ExerciseListProps {
 export function ExerciseList({
   exercises,
   sharedWorkSec,
+  sharedUntilDone,
   sharedRestSec,
   onChange,
 }: ExerciseListProps) {
@@ -43,6 +46,7 @@ export function ExerciseList({
             number={i + 1}
             count={exercises.length}
             sharedWorkSec={sharedWorkSec}
+            sharedUntilDone={sharedUntilDone}
             sharedRestSec={sharedRestSec}
             shouldFocus={focusId.current === exercise.id}
             onChange={(next) => onChange(exercises.map((e) => (e.id === next.id ? next : e)))}
@@ -63,16 +67,12 @@ export function ExerciseList({
   )
 }
 
-const ENDINGS = [
-  { untilDone: false, label: 'Timed' },
-  { untilDone: true, label: 'Until I’m done' },
-]
-
 interface ExerciseRowProps {
   exercise: Exercise
   number: number
   count: number
   sharedWorkSec: number
+  sharedUntilDone: boolean
   sharedRestSec: number
   shouldFocus: boolean
   onChange: (exercise: Exercise) => void
@@ -82,14 +82,18 @@ interface ExerciseRowProps {
 }
 
 function ExerciseRow(props: ExerciseRowProps) {
-  const { exercise, number, count, sharedWorkSec, sharedRestSec, shouldFocus } = props
+  const { exercise, number, count, sharedWorkSec, sharedUntilDone, sharedRestSec, shouldFocus } = props
   const { onChange, onMove, onRemove, onEnter } = props
   const [editingTime, setEditingTime] = useState(false)
   const name = exercise.name || `exercise ${number}`
   const workSec = exercise.workSec ?? sharedWorkSec
   const restSec = exercise.restSec ?? sharedRestSec
-  const showDescription = exercise.untilDone || editingTime || exercise.description !== undefined
-  const isCustom = exercise.workSec !== undefined || exercise.restSec !== undefined
+  const untilDone = isUntilDone(exercise, sharedUntilDone)
+  const showDescription = untilDone || editingTime || exercise.description !== undefined
+  const isCustom =
+    exercise.workSec !== undefined ||
+    exercise.restSec !== undefined ||
+    exercise.untilDone === false
 
   return (
     <li className="rounded-2xl bg-surface p-3">
@@ -116,7 +120,7 @@ function ExerciseRow(props: ExerciseRowProps) {
           className="h-14 min-w-0 flex-1 rounded-xl bg-canvas px-4 text-lg font-semibold placeholder:font-normal placeholder:text-muted"
         />
       </div>
-      {exercise.untilDone && (
+      {untilDone && (
         <input
           type="text"
           aria-label={`What to do for ${name}`}
@@ -148,11 +152,11 @@ function ExerciseRow(props: ExerciseRowProps) {
         <button
           type="button"
           aria-expanded={editingTime}
-          aria-label={`Times for ${name}: ${exercise.untilDone ? 'until you tap done' : `${workSec} seconds work`}, ${restSec} seconds rest`}
+          aria-label={`Times for ${name}: ${untilDone ? 'until you tap done' : `${workSec} seconds work`}, ${restSec} seconds rest`}
           onClick={() => setEditingTime(!editingTime)}
           className="h-14 flex-1 rounded-xl bg-raised px-3 text-left text-base leading-tight font-semibold"
         >
-          {exercise.untilDone ? 'Until done' : `${workSec}s work`}
+          {untilDone ? 'Until done' : `${workSec}s work`}
           <span className="block font-normal text-muted">
             {restSec > 0 ? `${restSec}s rest` : 'No rest'}
           </span>
@@ -168,25 +172,15 @@ function ExerciseRow(props: ExerciseRowProps) {
       </div>
       {editingTime && (
         <div className="mt-3 grid gap-3">
-          <div
-            role="radiogroup"
-            aria-label={`How ${name} ends`}
-            className="grid grid-cols-2 gap-1.5 rounded-2xl bg-canvas p-1.5"
-          >
-            {ENDINGS.map(({ untilDone, label }) => (
-              <button
-                key={label}
-                type="button"
-                role="radio"
-                aria-checked={(exercise.untilDone ?? false) === untilDone}
-                onClick={() => onChange({ ...exercise, untilDone: untilDone || undefined })}
-                className="h-14 rounded-xl text-base font-bold text-muted aria-checked:bg-ink aria-checked:text-canvas"
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {!exercise.untilDone && (
+          <EndingChoice
+            label={`How ${name} ends`}
+            untilDone={untilDone}
+            // Timed is stored only where the timer itself says otherwise.
+            onChange={(next) =>
+              onChange({ ...exercise, untilDone: next || (sharedUntilDone ? false : undefined) })
+            }
+          />
+          {!untilDone && (
             <Stepper
               label="Work"
               unit="seconds"
@@ -208,7 +202,12 @@ function ExerciseRow(props: ExerciseRowProps) {
             <button
               type="button"
               onClick={() => {
-                onChange({ ...exercise, workSec: undefined, restSec: undefined })
+                onChange({
+                  ...exercise,
+                  workSec: undefined,
+                  restSec: undefined,
+                  untilDone: exercise.untilDone || undefined,
+                })
                 setEditingTime(false)
               }}
               className="h-14 rounded-xl bg-raised text-base font-semibold"

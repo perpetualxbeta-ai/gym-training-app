@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Icon } from '../../components/Icon'
 import { Stepper } from '../../components/Stepper'
+import { EndingChoice } from './components/EndingChoice'
 import { ExerciseList } from './components/ExerciseList'
 import { WorkoutStrip } from './components/WorkoutStrip'
 import { DEFAULT_EXERCISE, finalizeTimer, isAllUntilDone, LIMITS } from './config'
@@ -117,6 +118,7 @@ export function BuilderScreen(props: BuilderScreenProps) {
               <ExerciseList
                 exercises={draft.exercises}
                 sharedWorkSec={draft.workSec}
+                sharedUntilDone={draft.workUntilDone ?? false}
                 sharedRestSec={draft.restSec}
                 onChange={(exercises) => update({ exercises })}
               />
@@ -132,15 +134,27 @@ export function BuilderScreen(props: BuilderScreenProps) {
               value={draft.prepareSec}
               onChange={(prepareSec) => update({ prepareSec })}
             />
-            {!isAllUntilDone(draft) && (
-              <Stepper
-                label="Work"
-                unit="seconds"
-                step={5}
-                {...LIMITS.workSec}
-                value={draft.workSec}
-                onChange={(workSec) => update({ workSec })}
-              />
+            {(draft.workUntilDone || !isAllUntilDone(draft)) && (
+              <div className="grid gap-3">
+                <p className="text-lg font-semibold">Work</p>
+                <EndingChoice
+                  label="How work ends"
+                  untilDone={draft.workUntilDone ?? false}
+                  onChange={(untilDone) => update({ workUntilDone: untilDone || undefined })}
+                />
+                {draft.workUntilDone ? (
+                  <p className="text-base text-muted">Counts up until you tap Done.</p>
+                ) : (
+                  <Stepper
+                    label="Work time"
+                    unit="seconds"
+                    step={5}
+                    {...LIMITS.workSec}
+                    value={draft.workSec}
+                    onChange={(workSec) => update({ workSec })}
+                  />
+                )}
+              </div>
             )}
             <Stepper
               label="Rest"

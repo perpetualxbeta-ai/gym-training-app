@@ -37,6 +37,11 @@ export const newCorrective = (): TimerConfig => ({
   rounds: 1,
 })
 
+/** An exercise's own ending wins, then its own work time, then what the timer says. */
+export const isUntilDone = (exercise: Exercise, workUntilDone = false) =>
+  exercise.untilDone ?? (exercise.workSec === undefined && workUntilDone)
+
+/** Every exercise is set to wait for Done by itself, so a shared work time has no use. */
 export const isAllUntilDone = (config: TimerConfig) =>
   config.mode === 'circuit' && config.exercises.every((e) => e.untilDone)
 
@@ -98,6 +103,8 @@ function parseExercise(raw: unknown): Exercise[] {
     exercise.untilDone = true
     const target = text(raw.target, '', MAX_TARGET)
     if (target) exercise.target = target
+  } else if (raw.untilDone === false) {
+    exercise.untilDone = false
   }
   const description = text(raw.description, '', MAX_DESCRIPTION)
   if (description) exercise.description = description
@@ -119,6 +126,7 @@ export function parseTimers(raw: unknown): TimerConfig[] {
       exercises: exercises.length > 0 ? exercises : base.exercises,
       prepareSec: number(item.prepareSec, LIMITS.prepareSec, base.prepareSec),
       workSec: number(item.workSec, LIMITS.workSec, base.workSec),
+      ...(item.workUntilDone === true && { workUntilDone: true }),
       restSec: number(item.restSec, LIMITS.restSec, base.restSec),
       rounds: number(item.rounds, LIMITS.rounds, base.rounds),
     })

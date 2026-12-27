@@ -1,4 +1,4 @@
-import { DEFAULT_EXERCISE } from './config'
+import { DEFAULT_EXERCISE, isUntilDone } from './config'
 import type { Step, TimerConfig } from './types'
 
 const circuitTimes = (config: TimerConfig) =>
@@ -6,7 +6,7 @@ const circuitTimes = (config: TimerConfig) =>
     name: e.name.trim() || `Exercise ${i + 1}`,
     workSec: e.workSec ?? config.workSec,
     restSec: e.restSec ?? config.restSec,
-    untilDone: e.untilDone ?? false,
+    untilDone: isUntilDone(e, config.workUntilDone),
     target: e.target?.trim() || undefined,
     description: e.description?.trim() || undefined,
   }))
@@ -21,7 +21,7 @@ export function buildSteps(config: TimerConfig): Step[] {
             name: config.exerciseName.trim() || DEFAULT_EXERCISE,
             workSec: config.workSec,
             restSec: config.restSec,
-            untilDone: false,
+            untilDone: config.workUntilDone ?? false,
             target: undefined,
             description: undefined,
           },
@@ -91,19 +91,25 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export function describeTimer(config: TimerConfig) {
   const parts: string[] = []
-  const times = config.mode === 'circuit' ? circuitTimes(config) : [{ ...config, untilDone: false }]
+  const times =
+    config.mode === 'circuit'
+      ? circuitTimes(config)
+      : [{ ...config, untilDone: config.workUntilDone ?? false }]
   const timed = times.filter((t) => !t.untilDone)
   const { restSec } = times[0]
   // Times are only worth stating when they hold for every exercise.
   if (timed.length > 0 && timed.every((t) => t.workSec === timed[0].workSec)) {
     parts.push(`${formatShort(timed[0].workSec)} work`)
   }
+  const allUntilDone = timed.length === 0
+  if (allUntilDone && config.workUntilDone) parts.push('Work until done')
   if (restSec > 0 && times.every((t) => t.restSec === restSec)) {
     parts.push(`${formatShort(restSec)} rest`)
   }
   if (config.mode === 'circuit') parts.push(plural(config.exercises.length, 'exercise'))
-  if (timed.length === 0) parts.push('at your own pace')
-  else if (timed.length < times.length) {
+  if (allUntilDone) {
+    if (!config.workUntilDone) parts.push('at your own pace')
+  } else if (timed.length < times.length) {
     parts.push(`${times.length - timed.length} at your own pace`)
   }
   parts.push(plural(config.rounds, 'round'))
