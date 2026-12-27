@@ -2,6 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Icon, type IconName } from '../../components/Icon'
 import { useThemeColor } from '../../lib/useThemeColor'
+import { MIN_SESSION_MS, type Activity } from '../activity/activity'
+import type { Rating } from '../activity/rating'
+import type { Log } from '../log/types'
 import { CompleteView } from './components/CompleteView'
 import { SoundToggles } from './components/SoundToggles'
 import { WorkoutStrip } from './components/WorkoutStrip'
@@ -14,7 +17,13 @@ import { useWorkout } from './useWorkout'
 interface RunScreenProps {
   config: TimerConfig
   sound: SoundSettings
+  activity: Activity
+  log: Log
+  saveFailed: boolean
   onSoundChange: (sound: SoundSettings) => void
+  /** Saves this workout as done today and returns its id, for rating it. */
+  onRecord: (elapsedMs: number, finished: boolean) => string
+  onRate: (id: string, rating: Rating) => void
   nav: ScreenNav
 }
 
@@ -22,13 +31,30 @@ const descriptionText = 'mt-3 text-lg leading-snug text-pretty short:mt-1.5 shor
 
 const PHASE_COLOR = { prepare: '#D97706', work: '#059669', rest: '#2563EB' }
 
-export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps) {
+export function RunScreen(props: RunScreenProps) {
+  const { config, sound, activity, log, saveFailed, onSoundChange, onRecord, onRate, nav } = props
   const steps = useMemo(() => buildSteps(config), [config])
   const { engine, play, pause, skip, done, reset } = useWorkout(steps, sound)
   const { step, status } = engine
   const complete = status === 'complete'
 
   useThemeColor(complete ? '#35295C' : PHASE_COLOR[step.phase])
+
+  const spentMs = engine.elapsedMs + engine.stepSpentMs
+  const counts = spentMs >= MIN_SESSION_MS
+
+  // Recorded once each time the workout completes, before any rating, so closing the app loses nothing.
+  const [sessionId, setSessionId] = useState<string | null>(null)
+  const recorded = useRef(false)
+  useEffect(() => {
+    if (!complete) {
+      recorded.current = false
+      return
+    }
+    if (recorded.current) return
+    recorded.current = true
+    setSessionId(counts ? onRecord(spentMs, true) : null)
+  }, [complete, counts, spentMs, onRecord])
 
   // Leaving or resetting mid-workout pauses and asks first: sweaty thumbs hit things.
   const [asking, setAsking] = useState<'leave' | 'reset' | null>(null)
@@ -60,6 +86,12 @@ export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps)
         title={config.title}
         elapsedMs={engine.elapsedMs}
         summary={describeTimer(config)}
+        counts={counts}
+        sessionId={sessionId}
+        activity={activity}
+        log={log}
+        saveFailed={saveFailed}
+        onRate={onRate}
         onDone={nav.leave}
         onAgain={() => {
           reset()
@@ -205,7 +237,9 @@ export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps)
           title={asking === 'leave' ? 'End this workout?' : 'Start over?'}
           body={
             asking === 'leave'
-              ? 'You’ll go back to your timers and lose your place.'
+              ? counts
+                ? 'What you’ve done so far is saved in Activity, but you’ll lose your place.'
+                : 'You’ll go back to your timers and lose your place.'
               : 'The timer goes back to the beginning.'
           }
           confirmLabel={asking === 'leave' ? 'End workout' : 'Reset'}
@@ -217,8 +251,11 @@ export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps)
           }}
           onConfirm={() => {
             setAsking(null)
-            if (asking === 'leave') nav.leave()
-            else reset()
+            if (asking === 'reset') reset()
+            else {
+              if (counts) onRecord(spentMs, false)
+              nav.leave()
+            }
           }}
         />
       )}

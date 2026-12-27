@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { Choices } from '../../components/Choices'
 import { newId } from '../../lib/id'
-import { bigButton, Choices, ScreenFrame, textInput } from './components'
+import { bigButton, ScreenFrame, textInput } from './components'
 import { GROUPS, MAX_NAME, sameName } from './log'
 import type { Exercise, Log } from './types'
 

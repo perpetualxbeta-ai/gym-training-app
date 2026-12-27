@@ -1,8 +1,11 @@
 import { useState } from 'react'
 import { AppNotices } from '../../components/AppNotices'
 import { Icon } from '../../components/Icon'
+import { formatDate, today } from '../../lib/date'
+import type { Activity } from '../activity/activity'
+import { StreakBanner } from '../activity/StreakBanner'
 import { bigButton, SaveFailed } from './components'
-import { findDay, formatDate, today } from './log'
+import { findDay } from './log'
 import { describeStatus } from './SheetSection'
 import { useSheetStatus } from './sheetSync'
 import type { Log } from './types'
@@ -11,13 +14,16 @@ const PAGE = 20
 
 interface HomeScreenProps {
   log: Log
+  activity: Activity
   saveFailed: boolean
+  onOpenActivity: () => void
   onOpenDay: (date: string) => void
   onOpenHistory: () => void
   onOpenData: () => void
 }
 
-export function HomeScreen({ log, saveFailed, onOpenDay, onOpenHistory, onOpenData }: HomeScreenProps) {
+export function HomeScreen(props: HomeScreenProps) {
+  const { log, activity, saveFailed, onOpenActivity, onOpenDay, onOpenHistory, onOpenData } = props
   const [otherDate, setOtherDate] = useState('')
   const [shown, setShown] = useState(PAGE)
   const sheet = useSheetStatus()
@@ -30,6 +36,7 @@ export function HomeScreen({ log, saveFailed, onOpenDay, onOpenHistory, onOpenDa
       <h1 className="type-wide pt-2 text-3xl">Workout log</h1>
       <AppNotices updateOnOpen />
       {saveFailed && <SaveFailed />}
+      <StreakBanner activity={activity} log={log} onOpen={onOpenActivity} />
 
       <button
         type="button"

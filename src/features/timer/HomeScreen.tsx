@@ -2,6 +2,9 @@ import { useState } from 'react'
 import { AppNotices } from '../../components/AppNotices'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Icon } from '../../components/Icon'
+import type { Activity } from '../activity/activity'
+import { StreakBanner } from '../activity/StreakBanner'
+import type { Log } from '../log/types'
 import { SoundToggles } from './components/SoundToggles'
 import { TimerCard } from './components/TimerCard'
 import { newCorrective, newTimer, PRESETS } from './config'
@@ -9,8 +12,11 @@ import type { SoundSettings, TimerConfig } from './types'
 
 interface HomeScreenProps {
   timers: TimerConfig[]
+  activity: Activity
+  log: Log
   sound: SoundSettings
   saveFailed: boolean
+  onOpenActivity: () => void
   onSoundChange: (sound: SoundSettings) => void
   onStart: (config: TimerConfig) => void
   onCreate: (config: TimerConfig) => void
@@ -20,7 +26,8 @@ interface HomeScreenProps {
 }
 
 export function HomeScreen(props: HomeScreenProps) {
-  const { timers, sound, saveFailed, onSoundChange, onStart, onCreate, onAddVideo, onEdit, onDelete } = props
+  const { timers, activity, log, sound, saveFailed, onOpenActivity } = props
+  const { onSoundChange, onStart, onCreate, onAddVideo, onEdit, onDelete } = props
   const [deleting, setDeleting] = useState<TimerConfig | null>(null)
 
   return (
@@ -34,6 +41,8 @@ export function HomeScreen(props: HomeScreenProps) {
           or leave incognito mode, then save it again.
         </p>
       )}
+
+      <StreakBanner activity={activity} log={log} onOpen={onOpenActivity} />
 
       <h2 className="mt-4 text-xl font-bold">Quick start</h2>
       {PRESETS.map((config) => (

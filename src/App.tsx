@@ -1,12 +1,17 @@
 import { useEffect, useState, type ComponentType } from 'react'
+import { ActivityFeature } from './features/activity/ActivityFeature'
 import { WorkoutLogFeature } from './features/log/WorkoutLogFeature'
 import { TimerFeature } from './features/timer/TimerFeature'
 import { useStoredState } from './lib/storage'
 
+interface TabProps {
+  onOpenActivity: () => void
+}
+
 interface Tab {
   id: string
   label: string
-  Component: ComponentType
+  Component: ComponentType<TabProps>
 }
 
 /**
@@ -16,6 +21,7 @@ interface Tab {
 const TABS: Tab[] = [
   { id: 'timer', label: 'Timer', Component: TimerFeature },
   { id: 'log', label: 'Log', Component: WorkoutLogFeature },
+  { id: 'activity', label: 'Activity', Component: ActivityFeature },
 ]
 
 const parseTab = (raw: unknown) => TABS.find((tab) => tab.id === raw)?.id ?? TABS[0].id
@@ -37,10 +43,16 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
+  const openTab = (id: string) => {
+    setActiveId(id)
+    storeId(id)
+    window.scrollTo(0, 0)
+  }
+
   return (
     <>
       <div className="pb-20">
-        <Component key={activeId} />
+        <Component key={activeId} onOpenActivity={() => openTab('activity')} />
       </div>
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-surface px-2 pt-2">
         {TABS.map((tab) => (
@@ -48,11 +60,7 @@ export function App() {
             key={tab.id}
             type="button"
             aria-current={tab.id === activeId ? 'page' : undefined}
-            onClick={() => {
-              setActiveId(tab.id)
-              storeId(tab.id)
-              window.scrollTo(0, 0)
-            }}
+            onClick={() => openTab(tab.id)}
             className="h-14 flex-1 rounded-xl text-lg font-bold text-muted aria-[current=page]:bg-raised aria-[current=page]:text-ink"
           >
             {tab.label}

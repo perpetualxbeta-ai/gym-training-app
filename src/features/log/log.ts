@@ -1,4 +1,5 @@
 import { newId } from '../../lib/id'
+import { describeRating, hasRating, parseRating } from '../activity/rating'
 import type { Day, Entry, Exercise, Log, LoggedSet, SetKind, Unit } from './types'
 
 export const UNITS: { id: Unit; label: string; step: number }[] = [
@@ -36,34 +37,6 @@ export const LIMITS = {
 
 export const MAX_NAME = 80
 export const MAX_NOTE = 1000
-
-/* Dates */
-
-const pad = (n: number) => String(n).padStart(2, '0')
-
-/** Year, month (1-12) and day as YYYY-MM-DD, or null if there is no such day. */
-export function toIsoDate(year: number, month: number, day: number): string | null {
-  const date = new Date(year, month - 1, day)
-  const isReal =
-    year > 1999 && year < 2100 && date.getMonth() === month - 1 && date.getDate() === day
-  return isReal ? `${year}-${pad(month)}-${pad(day)}` : null
-}
-
-export function today(): string {
-  const now = new Date()
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
-
-export function formatDate(iso: string): string {
-  if (iso === today()) return 'Today'
-  const [year, month, day] = iso.split('-').map(Number)
-  return new Date(year, month - 1, day).toLocaleDateString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    year: year === new Date().getFullYear() ? undefined : 'numeric',
-  })
-}
 
 /* Reading */
 
@@ -114,8 +87,11 @@ export function formatSets(sets: LoggedSet[]): string {
     .join('; ')
 }
 
-export const describeEntry = ({ sets, note }: Entry) =>
-  [formatSets(sets), note.trim()].filter(Boolean).join('. ')
+export const describeEntry = (entry: Entry) =>
+  [formatSets(entry.sets), describeRating(entry), entry.note.trim()].filter(Boolean).join('. ')
+
+const isBlank = (entry: Entry) =>
+  entry.sets.length === 0 && entry.note === '' && !hasRating(entry)
 
 export type SetValues = Omit<LoggedSet, 'id'>
 
@@ -169,7 +145,7 @@ export function updateEntry(
     const entries = existing
       ? day.entries.map((e) => (e === existing ? next : e))
       : [...day.entries, next]
-    return { ...day, entries: entries.filter((e) => e.sets.length > 0 || e.note !== '') }
+    return { ...day, entries: entries.filter((e) => !isBlank(e)) }
   })
 }
 
@@ -262,10 +238,13 @@ export function parseLog(raw: unknown): Log {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || dates.has(date)) continue
     dates.add(date)
     const entries = list(item.entries).flatMap((entry): Entry[] => {
-      const exerciseId = text(entry.exerciseId, 40)
-      const sets = list(entry.sets).flatMap(parseSet)
-      const note = text(entry.note, MAX_NOTE)
-      return known.has(exerciseId) && (sets.length > 0 || note) ? [{ exerciseId, sets, note }] : []
+      const parsed: Entry = {
+        exerciseId: text(entry.exerciseId, 40),
+        sets: list(entry.sets).flatMap(parseSet),
+        note: text(entry.note, MAX_NOTE),
+        ...parseRating(entry),
+      }
+      return known.has(parsed.exerciseId) && !isBlank(parsed) ? [parsed] : []
     })
     log.days.push({ date, title: text(item.title, MAX_NAME), entries })
   }

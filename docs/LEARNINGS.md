@@ -162,6 +162,19 @@ log first.
   covers the usual file types, but keep personal records outside the folder. It doesn't protect
   files uploaded through GitHub's website.
 
+## Streaks and ratings
+
+- The streak counts weeks, not days. Strength training needs rest days, and a daily streak would
+  reward skipping them. Days in a row is shown as a smaller number.
+- Streaks and badges are worked out from the records each time and never stored, so workouts logged
+  before this feature, or added late for a past day, count by themselves.
+- Goals are stored with the week they start in. With a single goal, raising it would erase past streaks.
+- A session is saved when the timer completes, before it's rated, because Android can close the app
+  on that screen.
+- Ratings are words, not 1 to 10. Five large buttons are easier to hit mid-workout than ten small ones.
+- The sheet's script writes exactly seven columns, and a wider row would make it fail. Effort and pain
+  therefore go in the Sets column as text and in the hidden app data, so nobody has to redeploy it.
+
 ## Development
 
 - Screen readers read a back arrow labelled "Back" the same as the "Back" muscle group, so the arrow
