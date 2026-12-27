@@ -2,13 +2,13 @@ import { newId } from '../../lib/id'
 import { isAllUntilDone, parseTimers } from './config'
 import type { TimerConfig } from './types'
 
-/** Tried in order: the next one is used if a model is retired, busy or over its limit. */
+/** Tried in order: the next one is used if a model is retired, busy, over its limit or finds nothing. */
 const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite']
 const TIMEOUT_MS = 180_000
 
-const PROMPT = `Turn this exercise video into a workout someone can do with an app. It may be a follow-along workout, or a lesson that teaches corrective, mobility or stretching exercises.
+const PROMPT = `Turn this exercise video into a workout someone can do with an app. It may be a follow-along workout, or a trainer explaining and demonstrating exercises, stretches or mobility drills to fix pain, posture or tightness. Both count. In an explanation, the drills shown are the workout, even if nobody follows along and no reps or times are given.
 
-List every interval the viewer performs, in order. For each one give:
+First fill in "about": one sentence on what the video shows, naming its drills. Then list every exercise the viewer should do, in order. For each one give:
 - name: what the exercise is called in the video, in Title Case, at most 40 characters.
 - untilDone: true if the viewer decides when it is finished, false if it runs against a clock.
 - target: for untilDone only, what the trainer says to do before moving on, such as "10 slow reps" or "Hold 30 seconds", or a short form cue if no amount is given. At most 80 characters. Never invent an amount. Empty if timed.
@@ -26,12 +26,13 @@ Rules:
 - In a lesson, list the exercises the trainer recommends, in the order to do them, and leave out ones shown as mistakes. List left and right sides as separate exercises if they are done one at a time.
 - title: the trainer or channel and the workout, at most 40 characters.
 - timesStated: false if you estimated any work or rest time, otherwise true.
-- isWorkout: false if the video has no exercises to do, with an empty list.`
+- Leave the list empty only if the video shows no exercise, stretch or drill at all.`
 
 const SCHEMA = {
   type: 'object',
   properties: {
-    isWorkout: { type: 'boolean' },
+    // First, so the model looks at what is shown before it lists or rules out anything.
+    about: { type: 'string' },
     title: { type: 'string' },
     rounds: { type: 'integer' },
     timesStated: { type: 'boolean' },
@@ -50,11 +51,11 @@ const SCHEMA = {
       },
     },
   },
-  required: ['isWorkout', 'title', 'rounds', 'timesStated', 'exercises'],
+  required: ['about', 'title', 'rounds', 'timesStated', 'exercises'],
 }
 
 interface VideoWorkout {
-  isWorkout: boolean
+  about: string
   title: string
   rounds: number
   timesStated: boolean
@@ -72,6 +73,8 @@ export class ConvertError extends Error {
   constructor(
     message: string,
     readonly badKey = false,
+    /** The model answered, but found no exercises. Another model may do better. */
+    readonly foundNothing = false,
   ) {
     super(message)
   }
@@ -79,10 +82,10 @@ export class ConvertError extends Error {
 
 /** Has Gemini watch a public YouTube video and returns it as a timer to review. */
 export async function convertVideo(videoUrl: string, apiKey: string, signal: AbortSignal) {
-  const stop = AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)])
   let failure = new ConvertError('Google’s video service isn’t available. Try again later.')
 
   for (const model of MODELS) {
+    const stop = AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)])
     let response: Response
     let body: any
     try {
@@ -111,8 +114,17 @@ export async function convertVideo(videoUrl: string, apiKey: string, signal: Abo
           : 'Couldn’t reach Google. Check your connection and try again.',
       )
     }
-    if (response.ok) return toTimer(body)
-    failure = explain(response.status, body)
+    if (response.ok) {
+      try {
+        return toTimer(body)
+      } catch (e) {
+        if (!(e instanceof ConvertError && e.foundNothing)) throw e
+        failure = e
+        continue
+      }
+    }
+    // What the first model saw is more useful than the second one being busy.
+    if (!failure.foundNothing) failure = explain(response.status, body)
     if (![404, 429, 500, 503].includes(response.status)) break
   }
   throw failure
@@ -145,10 +157,15 @@ function toTimer(body: any): { config: TimerConfig; note: string } {
   } catch {
     throw unreadable
   }
-  if (video?.isWorkout === false) {
-    throw new ConvertError('This video doesn’t seem to have exercises to do.')
+  if (!Array.isArray(video?.exercises)) throw unreadable
+  if (video.exercises.length === 0) {
+    const about = String(video.about ?? '').trim().slice(0, 300)
+    throw new ConvertError(
+      `Google didn’t find any exercises in this video.${about && ` It saw this: ${about}`}`,
+      false,
+      true,
+    )
   }
-  if (!Array.isArray(video?.exercises) || video.exercises.length === 0) throw unreadable
 
   // The most common times become the shared ones, so a single edit changes them all.
   const timed = video.exercises.filter((e) => !e.untilDone)

@@ -70,6 +70,10 @@ log first.
 - Follow-along videos include talking between moves. Use the times the trainer states, not the
   length of the footage, and don't expect the timer to stay in step with the video.
 - Workouts often rest after only some exercises, which is why each one can have its own rest.
+- The first real corrective video, a trainer explaining four shoulder drills, came back as having no
+  exercises. The answer began with a yes/no field named `isWorkout`, which likely ruled out a lesson
+  before listing anything. It now describes the video first, and an empty answer is tried on the
+  second model and then shown with what Google saw.
 - Google's documentation gave `responseFormat` with `application/json`, which the API rejected.
   `responseMimeType` with `responseJsonSchema` passed its format check.
 - Gemini's free tier covers up to 8 hours of YouTube video a day. Google calls this a preview.
