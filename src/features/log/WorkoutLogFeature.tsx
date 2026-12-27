@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStoredState } from '../../lib/storage'
 import { ACTIVITY_KEY, parseActivity } from '../activity/activity'
 import { DataScreen } from './DataScreen'
@@ -7,14 +7,20 @@ import { EditExerciseScreen } from './EditExerciseScreen'
 import { ExerciseScreen } from './ExerciseScreen'
 import { HistoryScreen } from './HistoryScreen'
 import { HomeScreen } from './HomeScreen'
-import { mergeLog, parseLog, saveExercise, setTitle, updateEntry } from './log'
+import { mergeLog, parseLog, removeDay, saveExercise, setTitle, updateEntry } from './log'
 import { PickScreen } from './PickScreen'
 import { changedDates } from './sheetRows'
 import { LOG_KEY, markChanged } from './sheetSync'
 import type { Log } from './types'
 import { useScreens, type Screen } from './useScreens'
 
-export function WorkoutLogFeature({ onOpenActivity }: { onOpenActivity: () => void }) {
+interface WorkoutLogFeatureProps {
+  /** A day to show straight away, when coming from the Activity tab. */
+  openDate?: string
+  onOpenActivity: () => void
+}
+
+export function WorkoutLogFeature({ openDate, onOpenActivity }: WorkoutLogFeatureProps) {
   const [log, saveLog] = useStoredState(LOG_KEY, parseLog)
   const [activity, saveActivity] = useStoredState(ACTIVITY_KEY, parseActivity)
   const [saveFailed, setSaveFailed] = useState(false)
@@ -22,6 +28,13 @@ export function WorkoutLogFeature({ onOpenActivity }: { onOpenActivity: () => vo
   const latest = useRef(log)
   latest.current = log
   const { screen, open, replace, back } = useScreens()
+
+  const openedDate = useRef(false)
+  useEffect(() => {
+    if (!openDate || openedDate.current) return
+    openedDate.current = true
+    open({ name: 'day', date: openDate })
+  }, [openDate, open])
 
   const store = (next: Log) => {
     const saved = saveLog(next)
@@ -51,6 +64,10 @@ export function WorkoutLogFeature({ onOpenActivity }: { onOpenActivity: () => vo
             onBack={back}
             onTitleChange={(title) => store(setTitle(log, date, title))}
             onAdd={() => open({ name: 'pick', date })}
+            onDelete={() => {
+              store(removeDay(log, date))
+              back()
+            }}
             onOpenExercise={(exerciseId) => open({ name: 'exercise', date, exerciseId })}
           />
         )

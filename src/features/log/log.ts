@@ -132,6 +132,11 @@ function updateDay(log: Log, date: string, change: (day: Day) => Day): Log {
 export const setTitle = (log: Log, date: string, title: string) =>
   updateDay(log, date, (day) => ({ ...day, title }))
 
+export const removeDay = (log: Log, date: string): Log => ({
+  ...log,
+  days: log.days.filter((day) => day.date !== date),
+})
+
 /** Creates the day and entry if needed, and drops them again once they are empty. */
 export function updateEntry(
   log: Log,

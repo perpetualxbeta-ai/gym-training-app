@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Icon, type IconName } from '../../components/Icon'
 import { useThemeColor } from '../../lib/useThemeColor'
@@ -23,6 +23,8 @@ interface RunScreenProps {
   onSoundChange: (sound: SoundSettings) => void
   /** Saves this workout as done today and returns its id, for rating it. */
   onRecord: (elapsedMs: number, finished: boolean) => string
+  /** Takes a recorded workout out again, such as a test run. */
+  onDiscard: (id: string) => void
   onRate: (id: string, rating: Rating) => void
   nav: ScreenNav
 }
@@ -32,7 +34,7 @@ const descriptionText = 'mt-3 text-lg leading-snug text-pretty short:mt-1.5 shor
 const PHASE_COLOR = { prepare: '#D97706', work: '#059669', rest: '#2563EB' }
 
 export function RunScreen(props: RunScreenProps) {
-  const { config, sound, activity, log, saveFailed, onSoundChange, onRecord, onRate, nav } = props
+  const { config, sound, activity, log, saveFailed, onSoundChange, onRecord, onDiscard, onRate, nav } = props
   const steps = useMemo(() => buildSteps(config), [config])
   const { engine, play, pause, skip, done, reset } = useWorkout(steps, sound)
   const { step, status } = engine
@@ -44,9 +46,10 @@ export function RunScreen(props: RunScreenProps) {
   const counts = spentMs >= MIN_SESSION_MS
 
   // Recorded once each time the workout completes, before any rating, so closing the app loses nothing.
+  // The person can still take it out, or add one that was too short to be recorded by itself.
   const [sessionId, setSessionId] = useState<string | null>(null)
   const recorded = useRef(false)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!complete) {
       recorded.current = false
       return
@@ -86,12 +89,19 @@ export function RunScreen(props: RunScreenProps) {
         title={config.title}
         elapsedMs={engine.elapsedMs}
         summary={describeTimer(config)}
-        counts={counts}
+        tooShort={!counts}
         sessionId={sessionId}
         activity={activity}
         log={log}
         saveFailed={saveFailed}
         onRate={onRate}
+        onRecordChange={(record) => {
+          if (record) setSessionId(onRecord(spentMs, true))
+          else if (sessionId) {
+            onDiscard(sessionId)
+            setSessionId(null)
+          }
+        }}
         onDone={nav.leave}
         onAgain={() => {
           reset()
@@ -238,11 +248,22 @@ export function RunScreen(props: RunScreenProps) {
           body={
             asking === 'leave'
               ? counts
-                ? 'What you’ve done so far is saved in Activity, but you’ll lose your place.'
+                ? 'You’ll lose your place. Recording it adds what you’ve done so far to your activity.'
                 : 'You’ll go back to your timers and lose your place.'
               : 'The timer goes back to the beginning.'
           }
-          confirmLabel={asking === 'leave' ? 'End workout' : 'Reset'}
+          confirmLabel={asking === 'reset' ? 'Reset' : counts ? 'End, don’t record' : 'End workout'}
+          alternative={
+            asking === 'leave' && counts
+              ? {
+                  label: 'End and record',
+                  onClick: () => {
+                    onRecord(spentMs, false)
+                    nav.leave()
+                  },
+                }
+              : undefined
+          }
           cancelLabel="Keep going"
           onCancel={() => {
             setAsking(null)
@@ -252,10 +273,7 @@ export function RunScreen(props: RunScreenProps) {
           onConfirm={() => {
             setAsking(null)
             if (asking === 'reset') reset()
-            else {
-              if (counts) onRecord(spentMs, false)
-              nav.leave()
-            }
+            else nav.leave()
           }}
         />
       )}

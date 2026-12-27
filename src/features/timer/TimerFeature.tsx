@@ -8,6 +8,7 @@ import {
   makeSession,
   parseActivity,
   rateSession,
+  removeSession,
   type Activity,
 } from '../activity/activity'
 import { parseLog } from '../log/log'
@@ -81,6 +82,7 @@ export function TimerFeature({ onOpenActivity }: { onOpenActivity: () => void })
           storeActivity(addSession(activity, session))
           return session.id
         }}
+        onDiscard={(id) => storeActivity(removeSession(activity, id))}
         onRate={(id, rating) => storeActivity(rateSession(activity, id, rating))}
         nav={nav}
       />

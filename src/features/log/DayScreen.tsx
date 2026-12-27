@@ -1,5 +1,7 @@
+import { useState } from 'react'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Icon } from '../../components/Icon'
-import { formatDate } from '../../lib/date'
+import { formatDate, today } from '../../lib/date'
 import { bigButton, SaveFailed, ScreenFrame, textInput } from './components'
 import { describeEntry, findDay, MAX_NAME } from './log'
 import type { Log } from './types'
@@ -12,10 +14,12 @@ interface DayScreenProps {
   onTitleChange: (title: string) => void
   onAdd: () => void
   onOpenExercise: (exerciseId: string) => void
+  onDelete: () => void
 }
 
 export function DayScreen(props: DayScreenProps) {
-  const { log, date, saveFailed, onBack, onTitleChange, onAdd, onOpenExercise } = props
+  const { log, date, saveFailed, onBack, onTitleChange, onAdd, onOpenExercise, onDelete } = props
+  const [askDelete, setAskDelete] = useState(false)
   const day = findDay(log, date)
   const entries = day?.entries ?? []
 
@@ -64,6 +68,25 @@ export function DayScreen(props: DayScreenProps) {
           </li>
         ))}
       </ol>
+      {day && (
+        <button
+          type="button"
+          onClick={() => setAskDelete(true)}
+          className={`${bigButton} bg-raised text-danger`}
+        >
+          Delete this workout
+        </button>
+      )}
+      {askDelete && (
+        <ConfirmDialog
+          title="Delete this workout?"
+          body={`This deletes everything logged for ${date === today() ? 'today' : formatDate(date)}. Timer sessions stay in Activity.`}
+          confirmLabel="Delete"
+          cancelLabel="Keep it"
+          onCancel={() => setAskDelete(false)}
+          onConfirm={onDelete}
+        />
+      )}
     </ScreenFrame>
   )
 }
