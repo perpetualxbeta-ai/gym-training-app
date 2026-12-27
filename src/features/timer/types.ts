@@ -9,6 +9,8 @@ export interface Exercise {
   untilDone?: boolean
   /** What to do before tapping Done, such as "10 slow reps". Only used with `untilDone`. */
   target?: string
+  /** How to do it, in a sentence or two. */
+  description?: string
 }
 
 export interface TimerConfig {
@@ -35,6 +37,8 @@ export interface Step {
   /** Work that ends with a tap on Done instead of a countdown. */
   untilDone?: boolean
   target?: string
+  /** How to do `exercise`. */
+  description?: string
   /** The exercise being done, or during prepare and rest, the one coming up. */
   exercise: string
   round: number

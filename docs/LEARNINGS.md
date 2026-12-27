@@ -73,6 +73,9 @@ log first.
   that Android froze catches up through timed steps but stops at one of these.
 - A second tap on Done within 0.7 seconds is ignored. Otherwise a double tap would also finish the
   next exercise.
+- How much to do and how to do it are separate fields. With one field for both, Google once filled it
+  with how often to do the exercise in a week.
+- The voice reads each description once per workout, and only for exercises that wait for Done.
 - A total time would be wrong for these, so the card and builder say "at your own pace" instead.
 - Adding them turned up an old bug: pausing, skipping, then pressing Play went back to the first
   interval. `play()` now starts at the current one.

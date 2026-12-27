@@ -8,6 +8,7 @@ const circuitTimes = (config: TimerConfig) =>
     restSec: e.restSec ?? config.restSec,
     untilDone: e.untilDone ?? false,
     target: e.target?.trim() || undefined,
+    description: e.description?.trim() || undefined,
   }))
 
 /** Expands a timer into its full list of intervals. There is no rest after the last one. */
@@ -22,6 +23,7 @@ export function buildSteps(config: TimerConfig): Step[] {
             restSec: config.restSec,
             untilDone: false,
             target: undefined,
+            description: undefined,
           },
         ]
 
@@ -31,6 +33,7 @@ export function buildSteps(config: TimerConfig): Step[] {
       phase: 'prepare',
       durationMs: config.prepareSec * 1000,
       exercise: exercises[0].name,
+      description: exercises[0].description,
       round: 1,
       exerciseNumber: 1,
     })
@@ -42,15 +45,18 @@ export function buildSteps(config: TimerConfig): Step[] {
         durationMs: exercise.untilDone ? 0 : exercise.workSec * 1000,
         ...(exercise.untilDone && { untilDone: true, target: exercise.target }),
         exercise: exercise.name,
+        description: exercise.description,
         round,
         exerciseNumber: i + 1,
       })
       const isLast = round === config.rounds && i === exercises.length - 1
       if (exercise.restSec > 0 && !isLast) {
+        const next = exercises[(i + 1) % exercises.length]
         steps.push({
           phase: 'rest',
           durationMs: exercise.restSec * 1000,
-          exercise: exercises[(i + 1) % exercises.length].name,
+          exercise: next.name,
+          description: next.description,
           round,
           exerciseNumber: i + 1,
         })

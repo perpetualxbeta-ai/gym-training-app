@@ -7,7 +7,7 @@ import type { SoundSettings, Step } from './types'
 const SHORT_STEP_MS = 6000
 
 function lineFor({ phase, exercise, durationMs, untilDone, target }: Step): string | null {
-  if (untilDone) return `${exercise}. ${target ?? 'Tap done when you finish.'}`
+  if (untilDone) return `${exercise}. ${target ?? 'Tap done when you finish'}.`
   if (phase === 'work') return `Go! ${exercise}.`
   if (durationMs <= 3000) return null
   if (durationMs < SHORT_STEP_MS) {
@@ -21,6 +21,8 @@ function lineFor({ phase, exercise, durationMs, untilDone, target }: Step): stri
 /** Turns workout events into sound. Settings are read at each cue, so toggles act at once. */
 export function createCoach(settings: () => SoundSettings): Omit<EngineEvents, 'onChange'> {
   let stepMs = 0
+  /** Descriptions already read out, so later sets and rounds don't repeat them. */
+  const described = new Set<string>()
 
   // With beeps on, speech waits for the start tone to finish.
   const say = (text: string, toneMs: number) => {
@@ -30,7 +32,12 @@ export function createCoach(settings: () => SoundSettings): Omit<EngineEvents, '
   return {
     onStep(step) {
       stepMs = step.durationMs
-      const line = lineFor(step)
+      let line = lineFor(step)
+      // Only where nothing is counting down, as reading one takes longer than most rests.
+      if (line && step.untilDone && step.description && !described.has(step.description)) {
+        described.add(step.description)
+        line += ` ${step.description}`
+      }
       if (line) say(line, step.phase === 'work' ? 320 : step.phase === 'rest' ? 420 : 0)
       else stopSpeech()
     },

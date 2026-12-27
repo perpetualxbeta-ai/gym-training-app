@@ -18,6 +18,8 @@ interface RunScreenProps {
   nav: ScreenNav
 }
 
+const descriptionText = 'mt-3 text-lg leading-snug text-pretty short:mt-1.5 short:text-base'
+
 const PHASE_COLOR = { prepare: '#D97706', work: '#059669', rest: '#2563EB' }
 
 export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps) {
@@ -80,8 +82,11 @@ export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps)
   const upNext =
     step.phase !== 'work' ? step.exercise : next?.phase === 'work' ? next.exercise : null
   const showUpNext = upNext !== null && (config.mode === 'circuit' || step.phase !== 'work')
-  const digitSize =
-    countdown.length <= 2
+  // Leaves room to read the description before the exercise starts.
+  const showsDescription = step.phase !== 'work' && step.description !== undefined
+  const digitSize = showsDescription
+    ? 'text-[min(42vw,26dvh)] short:text-[34dvh]'
+    : countdown.length <= 2
       ? 'text-[min(86vw,46dvh)] short:text-[34dvh]'
       : countdown.length <= 4
         ? 'text-[min(56vw,46dvh)] short:text-[34dvh]'
@@ -116,9 +121,12 @@ export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps)
         </div>
 
         <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[3dvh] text-center short:flex-row short:gap-10">
-          <div aria-live="polite" className="max-w-full short:max-w-1/2">
+          <div
+            aria-live="polite"
+            className="min-h-0 max-w-full overflow-y-auto short:max-h-full short:max-w-1/2"
+          >
             <h1
-              className={`type-wide line-clamp-2 leading-[1.05] wrap-break-word ${
+              className={`type-wide leading-[1.05] ${step.untilDone ? 'line-clamp-3' : 'line-clamp-2'} wrap-break-word ${
                 headline.length > 24
                   ? 'text-[min(7vw,2.75rem,7dvh)]'
                   : headline.length > 14
@@ -131,6 +139,9 @@ export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps)
             {step.target && (
               <p className="mt-3 line-clamp-3 text-[min(6vw,1.75rem,3.4dvh)] leading-tight font-semibold short:mt-1.5 short:text-[5dvh]">{step.target}</p>
             )}
+            {step.untilDone && step.description && (
+              <p className={descriptionText}>{step.description}</p>
+            )}
             {showUpNext && (
               <p
                 className={`mt-2 leading-tight font-bold ${
@@ -142,12 +153,15 @@ export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps)
                 Up Next: {upNext}
               </p>
             )}
+            {showsDescription && (
+              <p className={`${descriptionText} line-clamp-6 short:line-clamp-3`}>{step.description}</p>
+            )}
           </div>
           {step.untilDone ? (
             <button
               type="button"
               onClick={done}
-              className="flex min-h-28 w-full flex-1 flex-col items-center justify-center gap-[1.5dvh] rounded-[2.5rem] bg-(--phase-ink) text-(--phase) max-h-80 short:h-full short:min-h-0"
+              className="flex min-h-28 w-full flex-1 shrink-0 flex-col items-center justify-center gap-[1.5dvh] rounded-[2.5rem] bg-(--phase-ink) text-(--phase) max-h-80 short:h-full short:min-h-0"
             >
               <span className="flex items-center gap-3">
                 <Icon name="check" className="size-[min(3.5rem,8dvh)] short:size-10" />

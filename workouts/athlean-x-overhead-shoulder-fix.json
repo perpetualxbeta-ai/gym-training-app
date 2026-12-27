@@ -6,12 +6,12 @@
   "restSec": 0,
   "rounds": 1,
   "exercises": [
-    {"name": "Band Shoulder Stretch Left", "untilDone": true, "target": "Band on arm, arm up behind your head, step out"},
-    {"name": "Band Shoulder Stretch Right", "untilDone": true, "target": "Band on arm, arm up behind your head, step out"},
-    {"name": "Lat Roll On Side Left", "untilDone": true, "target": "Band on arm, lie on your side, roll back and forth"},
-    {"name": "Lat Roll Flat Left", "untilDone": true, "target": "Turn flat onto the roller, roll the middle of the lat"},
-    {"name": "Lat Roll On Side Right", "untilDone": true, "target": "Band on arm, lie on your side, roll back and forth"},
-    {"name": "Lat Roll Flat Right", "untilDone": true, "target": "Turn flat onto the roller, roll the middle of the lat"},
-    {"name": "Bench Upper Back Stretch", "untilDone": true, "target": "Elbows on bench, pull band apart, sink chest down, hold 30 seconds"}
+    {"name": "Band Shoulder Stretch Left", "untilDone": true, "description": "Anchor the band up high and put your arm through it. Take your arm up behind your head, then step out so the band pulls it back. Drive the arm up as you feel the stretch."},
+    {"name": "Band Shoulder Stretch Right", "untilDone": true, "description": "Anchor the band up high and put your arm through it. Take your arm up behind your head, then step out so the band pulls it back. Drive the arm up as you feel the stretch."},
+    {"name": "Lat Roll On Side Left", "untilDone": true, "description": "Wrap the anchored band around your arm so it pulls the arm up. Lie on your side with the roller under your lat, and roll back and forth."},
+    {"name": "Lat Roll Flat Left", "untilDone": true, "description": "With the band still on your arm, turn flat on top of the roller and roll the middle of the lat, which most people miss."},
+    {"name": "Lat Roll On Side Right", "untilDone": true, "description": "Wrap the anchored band around your arm so it pulls the arm up. Lie on your side with the roller under your lat, and roll back and forth."},
+    {"name": "Lat Roll Flat Right", "untilDone": true, "description": "With the band still on your arm, turn flat on top of the roller and roll the middle of the lat, which most people miss."},
+    {"name": "Bench Upper Back Stretch", "untilDone": true, "target": "Hold 30 seconds", "description": "Wrap a band around your hands and put your elbows on a bench. Pull the band apart, then drop your hips and push your chest out so your upper back sinks through."}
   ]
 }

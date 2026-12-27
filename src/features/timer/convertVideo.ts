@@ -11,7 +11,8 @@ const PROMPT = `Turn this exercise video into a workout someone can do with an a
 First fill in "about": one sentence on what the video shows, naming its drills. Then list every exercise the viewer should do, in order. For each one give:
 - name: what the exercise is called in the video, in Title Case, at most 40 characters.
 - untilDone: true if the viewer decides when it is finished, false if it runs against a clock.
-- target: for untilDone only, what the trainer says to do before moving on, such as "10 slow reps" or "Hold 30 seconds", or a short form cue if no amount is given. At most 80 characters. Never invent an amount. Empty if timed.
+- target: for untilDone only, how much to do in one go, such as "10 slow reps" or "Hold 30 seconds each side". At most 80 characters. Empty if timed, or if the trainer gives no amount: never invent one. How often to do it in a day or week is not an amount.
+- description: how to do it, for someone who can't see the video. One to three short sentences, at most 280 characters: the starting position, the movement, and the cue or mistake the trainer stresses most. Add an easier or alternative version if the trainer gives one. Only use what the video says or shows.
 - workSec: seconds of work, or 0 if untilDone is true.
 - restSec: seconds of rest straight after it, or 0 if the next exercise follows directly.
 
@@ -26,6 +27,8 @@ Rules:
 - In a lesson, list the exercises the trainer recommends, in the order to do them, and leave out ones shown as mistakes. List left and right sides as separate exercises if they are done one at a time.
 - title: the trainer or channel and the workout, at most 40 characters.
 - timesStated: false if you estimated any work or rest time, otherwise true.
+- If the trainer calls an exercise optional, or says it is only for some people, still list it, and start its description with "Optional:" and who it is for or what it targets.
+- Check the list against the whole video before answering, so no recommended drill is missing.
 - Leave the list empty only if the video shows no exercise, stretch or drill at all.`
 
 const SCHEMA = {
@@ -46,8 +49,9 @@ const SCHEMA = {
           restSec: { type: 'integer' },
           untilDone: { type: 'boolean' },
           target: { type: 'string' },
+          description: { type: 'string' },
         },
-        required: ['name', 'workSec', 'restSec', 'untilDone', 'target'],
+        required: ['name', 'workSec', 'restSec', 'untilDone', 'target', 'description'],
       },
     },
   },
@@ -65,6 +69,7 @@ interface VideoWorkout {
     restSec: number
     untilDone: boolean
     target: string
+    description: string
   }[]
 }
 
@@ -182,6 +187,7 @@ function toTimer(body: any): { config: TimerConfig; note: string } {
       rounds: video.rounds,
       exercises: video.exercises.map((e) => ({
         name: e.name,
+        description: e.description,
         ...(e.untilDone
           ? { untilDone: true, target: e.target }
           : e.workSec !== workSec && { workSec: e.workSec }),

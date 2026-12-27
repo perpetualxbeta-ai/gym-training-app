@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Icon, type IconName } from '../../../components/Icon'
 import { Stepper } from '../../../components/Stepper'
-import { LIMITS, MAX_TARGET, newExercise } from '../config'
+import { LIMITS, MAX_DESCRIPTION, MAX_TARGET, newExercise } from '../config'
 import type { Exercise } from '../types'
 
 interface ExerciseListProps {
@@ -88,6 +88,7 @@ function ExerciseRow(props: ExerciseRowProps) {
   const name = exercise.name || `exercise ${number}`
   const workSec = exercise.workSec ?? sharedWorkSec
   const restSec = exercise.restSec ?? sharedRestSec
+  const showDescription = exercise.untilDone || editingTime || exercise.description !== undefined
   const isCustom = exercise.workSec !== undefined || exercise.restSec !== undefined
 
   return (
@@ -119,7 +120,7 @@ function ExerciseRow(props: ExerciseRowProps) {
         <input
           type="text"
           aria-label={`What to do for ${name}`}
-          placeholder="10 slow reps (optional)"
+          placeholder="How much, such as 10 slow reps"
           value={exercise.target ?? ''}
           autoCapitalize="sentences"
           autoComplete="off"
@@ -128,6 +129,19 @@ function ExerciseRow(props: ExerciseRowProps) {
           onChange={(e) => onChange({ ...exercise, target: e.target.value })}
           onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
           className="mt-2 h-14 w-full rounded-xl bg-canvas px-4 text-base placeholder:text-muted"
+        />
+      )}
+      {showDescription && (
+        <textarea
+          aria-label={`How to do ${name}`}
+          placeholder="How to do it (optional)"
+          value={exercise.description ?? ''}
+          rows={2}
+          autoCapitalize="sentences"
+          autoComplete="off"
+          maxLength={MAX_DESCRIPTION}
+          onChange={(e) => onChange({ ...exercise, description: e.target.value })}
+          className="mt-2 block field-sizing-content max-h-60 min-h-20 w-full resize-none rounded-xl bg-canvas px-4 py-3 text-base leading-snug placeholder:text-muted"
         />
       )}
       <div className="mt-2 flex items-center gap-2">

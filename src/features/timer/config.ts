@@ -66,6 +66,9 @@ export function finalizeTimer(config: TimerConfig): TimerConfig {
       ...exercise,
       name: exercise.name.trim() || `Exercise ${i + 1}`,
       ...(exercise.target !== undefined && { target: exercise.target.trim() || undefined }),
+      ...(exercise.description !== undefined && {
+        description: exercise.description.trim() || undefined,
+      }),
     })),
   }
 }
@@ -77,6 +80,7 @@ const isObject = (v: unknown): v is Loose => typeof v === 'object' && v !== null
 /** Timers can also arrive by link, so sizes are capped as well as types checked. */
 const MAX_NAME = 40
 export const MAX_TARGET = 80
+export const MAX_DESCRIPTION = 300
 const MAX_EXERCISES = 50
 const text = (v: unknown, fallback = '', max = MAX_NAME) =>
   typeof v === 'string' ? v.slice(0, max) : fallback
@@ -95,6 +99,8 @@ function parseExercise(raw: unknown): Exercise[] {
     const target = text(raw.target, '', MAX_TARGET)
     if (target) exercise.target = target
   }
+  const description = text(raw.description, '', MAX_DESCRIPTION)
+  if (description) exercise.description = description
   return [exercise]
 }
 
