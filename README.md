@@ -1,6 +1,8 @@
 # Gym Timer
 
-HIIT, Tabata and circuit timer with voice coaching, and a workout log. An installable, offline web app for Android Chrome.
+HIIT, Tabata and circuit timer with voice coaching, corrective exercises you do at your own pace, and a
+workout log. Turns YouTube workouts and corrective videos into guided routines. An installable, offline web
+app for Android Chrome.
 
 Needs Node 22.12 or newer (or 20.19+).
 
@@ -32,7 +34,9 @@ saved per address, so ones made on the dev server don't carry over to the hosted
 ## Workouts from videos
 
 **In the app:** "Timer from YouTube" sends a public video's link to Google's Gemini, which watches
-it and returns the exercises and times. The timer opens for review before it's saved. Each person
+it and returns the exercises with how to do each one, and the times or amounts. It works with follow-along
+workouts and with trainers explaining corrective exercises. The timer opens for review before it's saved:
+check it against the video, as an exercise can be missed or an amount can be wrong. Each person
 adds their own free key from [Google AI Studio](https://aistudio.google.com/apikey). It is kept in
 that phone's `localStorage` and never belongs in this repo. Once installed, the app is also in
 Android's share sheet. The models and prompt are in `src/features/timer/convertVideo.ts`.
@@ -43,7 +47,7 @@ the app with that timer filled in, ready to save. Each exercise can set its own 
 
 ## Corrective exercises
 
-An exercise can wait for you instead of counting down: it shows what to do, counts up, and moves on
+An exercise can wait for you instead of counting down: it shows how to do it, counts up, and moves on
 when you tap **Done**. **New corrective routine** starts a timer made of these. In any circuit, tap
 an exercise's times to switch it between **Timed** and **Until I'm done**, so both kinds can be mixed.
 
