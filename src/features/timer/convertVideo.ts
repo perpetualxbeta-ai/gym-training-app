@@ -1,5 +1,5 @@
 import { newId } from '../../lib/id'
-import { parseTimers } from './config'
+import { isAllUntilDone, parseTimers } from './config'
 import type { TimerConfig } from './types'
 
 /** Tried in order: the next one is used if a model is retired, busy or over its limit. */
@@ -10,7 +10,7 @@ const PROMPT = `Turn this exercise video into a workout someone can do with an a
 
 List every interval the viewer performs, in order. For each one give:
 - name: what the exercise is called in the video, in Title Case, at most 40 characters.
-- untilDone: true if it has no work time to follow: it is counted in reps, or it is a corrective exercise or stretch the viewer does at their own pace. False if it is timed.
+- untilDone: true if the viewer decides when it is finished, false if it runs against a clock.
 - target: for untilDone only, what the trainer says to do before moving on, such as "10 slow reps" or "Hold 30 seconds", or a short form cue if no amount is given. At most 80 characters. Never invent an amount. Empty if timed.
 - workSec: seconds of work, or 0 if untilDone is true.
 - restSec: seconds of rest straight after it, or 0 if the next exercise follows directly.
@@ -20,6 +20,9 @@ Rules:
 - If an exercise is split into sides or directions with their own times, list each as its own interval with restSec 0 between them.
 - If the same list is repeated, list it once and set rounds. If the video shows it once, rounds is 1, even if the trainer suggests repeating it.
 - Leave out the introduction, talking and closing. In a follow-along workout, also leave out demonstrations.
+- In a corrective, mobility, stretching or rehab video, set untilDone to true for every exercise, including holds with a stated length: put "Hold 30 seconds" in target. The one exception is a session the trainer runs in timed work and rest intervals throughout, which is timed.
+- In any other workout, untilDone is true only for exercises counted in reps.
+- If an exercise is done for several sets, list each set as its own exercise in the order it is done, unless rounds covers it.
 - In a lesson, list the exercises the trainer recommends, in the order to do them, and leave out ones shown as mistakes. List left and right sides as separate exercises if they are done one at a time.
 - title: the trainer or channel and the workout, at most 40 characters.
 - timesStated: false if you estimated any work or rest time, otherwise true.
@@ -171,9 +174,11 @@ function toTimer(body: any): { config: TimerConfig; note: string } {
   ])
   return {
     config,
-    note: video.timesStated
-      ? 'Made from the video by AI. Check the exercises and times, then save.'
-      : 'The video doesn’t give exact times, so some of these are estimates. Check them, then save.',
+    note: isAllUntilDone(config)
+      ? 'Made from the video by AI. Check the exercises and what to do for each, then save.'
+      : video.timesStated
+        ? 'Made from the video by AI. Check the exercises and times, then save.'
+        : 'The video doesn’t give exact times, so some of these are estimates. Check them, then save.',
   }
 }
 
