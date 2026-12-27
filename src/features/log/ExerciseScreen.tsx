@@ -8,6 +8,7 @@ import { RatingInput } from '../activity/RatingInput'
 import { bigButton, HistoryList, SaveFailed, ScreenFrame } from './components'
 import {
   findEntry,
+  formatSeconds,
   formatSets,
   historyOf,
   KINDS,
@@ -19,7 +20,12 @@ import {
   UNITS,
   type SetValues,
 } from './log'
-import type { Entry, Exercise, Log, LoggedSet } from './types'
+import type { Entry, Exercise, Log, LoggedSet, Unit } from './types'
+
+const COUNTING: { id: 'reps' | 'time'; label: string }[] = [
+  { id: 'reps', label: 'Reps' },
+  { id: 'time', label: 'Time held' },
+]
 
 interface ExerciseScreenProps {
   log: Log
@@ -42,7 +48,18 @@ export function ExerciseScreen(props: ExerciseScreenProps) {
   const sets = entry?.sets ?? []
   const [last, ...older] = historyOf(log, exercise.id, date)
   const update = (changes: Partial<SetValues>) => setDraft((d) => ({ ...d, ...changes }))
-  const isBlank = draft.weight === 0 && draft.reps === 0
+  const isBlank = draft.weight === 0 && draft.reps === 0 && !draft.seconds
+  const isHold = draft.seconds !== undefined
+  const onBodyweight = draft.unit === 'bodyweight'
+
+  // A dumbbell's weight isn't weight added to the body, so it doesn't carry over.
+  const changeUnit = (unit: Unit) =>
+    update(unit === 'bodyweight' && !onBodyweight ? { unit, weight: 0 } : { unit })
+
+  const changeCounting = (counting: 'reps' | 'time') => {
+    if (counting === 'time' && !isHold) update({ reps: 0, seconds: 30 })
+    if (counting === 'reps' && isHold) update({ reps: 10, seconds: undefined })
+  }
 
   const stopEditing = () => {
     setEditingId(null)
@@ -102,8 +119,8 @@ export function ExerciseScreen(props: ExerciseScreenProps) {
 
       <section aria-label="Set" className="grid gap-4 rounded-3xl bg-surface p-4">
         <Stepper
-          label="Weight"
-          unit={draft.unit}
+          label={onBodyweight ? 'Added weight' : 'Weight'}
+          unit={onBodyweight ? 'kg' : draft.unit}
           decimals
           step={UNITS.find((u) => u.id === draft.unit)?.step}
           {...LIMITS.weight}
@@ -114,15 +131,33 @@ export function ExerciseScreen(props: ExerciseScreenProps) {
           label="Unit"
           options={UNITS}
           value={draft.unit}
-          onChange={(unit) => update({ unit })}
-          className="grid-cols-4"
+          onChange={changeUnit}
+          className="grid-cols-3"
         />
-        <Stepper
-          label="Reps"
-          {...LIMITS.reps}
-          value={draft.reps}
-          onChange={(reps) => update({ reps })}
+        <Choices
+          label="Count reps or time"
+          options={COUNTING}
+          value={isHold ? 'time' : 'reps'}
+          onChange={changeCounting}
+          className="grid-cols-2"
         />
+        {draft.seconds === undefined ? (
+          <Stepper
+            label="Reps"
+            {...LIMITS.reps}
+            value={draft.reps}
+            onChange={(reps) => update({ reps })}
+          />
+        ) : (
+          <Stepper
+            label="Seconds"
+            unit={draft.seconds < 60 ? undefined : formatSeconds(draft.seconds)}
+            step={5}
+            {...LIMITS.seconds}
+            value={draft.seconds}
+            onChange={(seconds) => update({ seconds })}
+          />
+        )}
         {!editingId && (
           <Stepper label="Sets" {...LIMITS.sets} value={count} onChange={setCount} />
         )}

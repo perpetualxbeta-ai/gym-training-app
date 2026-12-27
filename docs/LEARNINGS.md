@@ -124,8 +124,19 @@ log first.
 - Android can close the app between sets. Every set is saved as it's logged, with no "Finish" step,
   and the app reopens on the last tab used.
 
+**Bodyweight exercises**
+
+- "Bodyweight" is a unit on each set, not a setting on the exercise. It then travels in the sheet's
+  existing data column, so nobody has to replace the script in their sheet.
+- Bodyweight workouts are often noted as a total, such as "100 pull-ups". Saving that as one set of
+  100 would be wrong, so "Total" is its own type of set.
+- An app version from before this change reads a bodyweight set as 0 kg, so update the app before
+  importing a backup made with a newer one.
+
 **Reading an old spreadsheet**
 
+- A diary with one free-text cell per day, several exercises in each, can't be split reliably by the
+  importer. Converting it once by hand into a backup file is safer than teaching the app to guess.
 - Handwritten cells vary too much to parse them all. Of 123 real records, 48 could be read fully as
   sets. The rest are kept word for word as remarks, which is safer than guessing.
 - Apple Numbers adds a time when it exports dates, as in "18 Oct 2026 12:00 AM", with a narrow

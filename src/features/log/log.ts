@@ -3,6 +3,7 @@ import { describeRating, hasRating, parseRating } from '../activity/rating'
 import type { Day, Entry, Exercise, Log, LoggedSet, SetKind, Unit } from './types'
 
 export const UNITS: { id: Unit; label: string; step: number }[] = [
+  { id: 'bodyweight', label: 'Bodyweight', step: 2.5 },
   { id: 'kg', label: 'kg', step: 2.5 },
   { id: 'kg/side', label: 'kg/side', step: 1.25 },
   { id: 'lb', label: 'lb', step: 1 },
@@ -16,6 +17,7 @@ export const KINDS: { id: SetKind; label: string; short: string }[] = [
   { id: 'warmup', label: 'Warm-up', short: 'warm-up' },
   { id: 'drop', label: 'Drop set', short: 'drop' },
   { id: 'failure', label: 'To failure', short: 'to failure' },
+  { id: 'total', label: 'Total', short: 'total' },
 ]
 
 export const GROUPS = [
@@ -32,6 +34,7 @@ export const GROUPS = [
 export const LIMITS = {
   weight: { min: 0, max: 999 },
   reps: { min: 0, max: 999 },
+  seconds: { min: 0, max: 3600 },
   sets: { min: 1, max: 20 },
 } as const
 
@@ -62,14 +65,26 @@ export function historyOf(log: Log, exerciseId: string, before?: string): PastEn
   })
 }
 
+/** Such as "45 s" or "1:18 min". */
+export const formatSeconds = (seconds: number) =>
+  seconds < 60
+    ? `${seconds} s`
+    : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')} min`
+
+function formatWeight({ weight, unit }: LoggedSet): string {
+  if (unit === 'bodyweight') return weight > 0 ? `Bodyweight + ${weight} kg` : 'Bodyweight'
+  if (weight === 0) return 'No weight'
+  return `${weight} ${unit === 'plates' && weight === 1 ? 'plate' : unit}`
+}
+
 /** Such as "10 kg · 29 ignition, 20 ER" or "60 kg · 4 × 10". */
 export function formatSets(sets: LoggedSet[]): string {
   const groups: { head: string; parts: { text: string; count: number }[] }[] = []
   for (const set of sets) {
-    const unit = set.unit === 'plates' && set.weight === 1 ? 'plate' : set.unit
-    const head = set.weight > 0 ? `${set.weight} ${unit}` : 'No weight'
+    const head = formatWeight(set)
     const kind = KINDS.find((k) => k.id === set.kind)?.short
-    const text = [set.reps > 0 ? set.reps : '1 set', kind].filter(Boolean).join(' ')
+    const amount = set.reps > 0 ? set.reps : set.seconds ? formatSeconds(set.seconds) : '1 set'
+    const text = [amount, kind].filter(Boolean).join(' ')
     let group = groups.at(-1)
     if (group?.head !== head) {
       group = { head, parts: [] }
@@ -110,8 +125,12 @@ export function findWeight(text: string): { weight: number; unit: Unit } | null 
 export function suggestSet(log: Log, date: string, exerciseId: string): SetValues {
   const current = findEntry(log, date, exerciseId)?.sets.at(-1)
   if (current) return { ...current, kind: nextKind(current.kind) }
-  const last = historyOf(log, exerciseId, date)[0]?.entry
+  const past = historyOf(log, exerciseId, date).map(({ entry }) => entry)
+  const last = past[0]
   if (last && last.sets.length > 0) return { ...last.sets[0] }
+  if (past.find((entry) => entry.sets.length > 0)?.sets[0].unit === 'bodyweight') {
+    return { weight: 0, unit: 'bodyweight', reps: 10, kind: 'normal' }
+  }
   const noted = last && findWeight(last.note)
   return { weight: 10, unit: 'kg', ...noted, reps: 10, kind: 'normal' }
 }
@@ -213,12 +232,14 @@ const number = (v: unknown, { min, max }: { min: number; max: number }) =>
 function parseSet(raw: Loose): LoggedSet[] {
   const weight = number(raw.weight, LIMITS.weight)
   const reps = Math.round(number(raw.reps, LIMITS.reps))
-  if (weight === 0 && reps === 0) return []
+  const seconds = reps === 0 ? Math.round(number(raw.seconds, LIMITS.seconds)) : 0
+  if (weight === 0 && reps === 0 && seconds === 0) return []
   return [
     {
       id: text(raw.id, 40) || newId(),
       weight,
       reps,
+      ...(seconds > 0 && { seconds }),
       unit: UNITS.find((u) => u.id === raw.unit)?.id ?? 'kg',
       kind: KINDS.find((k) => k.id === raw.kind)?.id ?? 'normal',
     },

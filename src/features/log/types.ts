@@ -1,12 +1,14 @@
 import type { Rating } from '../activity/rating'
 
-export type Unit = 'kg' | 'kg/side' | 'lb' | 'plates'
+/** With 'bodyweight', the set's weight is what was added to it in kg, as in a weighted vest. */
+export type Unit = 'bodyweight' | 'kg' | 'kg/side' | 'lb' | 'plates'
 
 /**
  * "Ignition" is the long first set of a myo-rep block. "Effective" (ER) is the reps done in
- * the short sets that follow it.
+ * the short sets that follow it. "Total" is reps or time added up over a whole workout, as in
+ * "100 pull-ups", when the separate sets weren't counted.
  */
-export type SetKind = 'normal' | 'warmup' | 'ignition' | 'effective' | 'drop' | 'failure'
+export type SetKind = 'normal' | 'warmup' | 'ignition' | 'effective' | 'drop' | 'failure' | 'total'
 
 export interface LoggedSet {
   id: string
@@ -15,6 +17,8 @@ export interface LoggedSet {
   unit: Unit
   /** 0 means reps weren't counted, as in a carry. */
   reps: number
+  /** Only for a hold, such as a plank, which has 0 reps. */
+  seconds?: number
   kind: SetKind
 }
 
