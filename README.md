@@ -76,8 +76,13 @@ ratings of logged exercises, in its Sets column, but not timer sessions.
 
 The Log tab records exercises by day: weight, reps, sets, type of set and remarks. Each set is
 saved as it is logged, and starts from what you did last time. An "ignition" set is the long first
-set of a myo-rep block, and ER is the effective reps that follow it. **Delete this workout** removes
-everything logged that day, also from a connected Google Sheet.
+set of a myo-rep block, and ER is the effective reps that follow it.
+
+For exercises without weights, choose **Bodyweight** as the unit. The weight is then what you added, such as
+2.5 kg for a vest. Choose **Time held** for planks and dead hangs. **Total** is for reps or time added up over
+the workout, such as 100 pull-ups in as many sets as it took.
+
+**Delete this workout** removes everything logged that day, also from a connected Google Sheet.
 
 **Import, sync** reads a spreadsheet with one exercise per row and one date per column (paste
 it, or choose a CSV file), or a backup file. The expected layout is in
