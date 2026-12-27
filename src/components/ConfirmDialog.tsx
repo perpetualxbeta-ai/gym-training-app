@@ -5,13 +5,15 @@ interface ConfirmDialogProps {
   body: string
   confirmLabel: string
   cancelLabel: string
+  /** A second way to go ahead, shown above the main one. */
+  alternative?: { label: string; onClick: () => void }
   onConfirm: () => void
   onCancel: () => void
 }
 
 /** Render it to open it. Android's back button cancels. */
 export function ConfirmDialog(props: ConfirmDialogProps) {
-  const { title, body, confirmLabel, cancelLabel, onConfirm, onCancel } = props
+  const { title, body, confirmLabel, cancelLabel, alternative, onConfirm, onCancel } = props
   const ref = useRef<HTMLDialogElement>(null)
 
   useEffect(() => {
@@ -41,6 +43,15 @@ export function ConfirmDialog(props: ConfirmDialogProps) {
         >
           {cancelLabel}
         </button>
+        {alternative && (
+          <button
+            type="button"
+            onClick={alternative.onClick}
+            className="h-16 rounded-2xl bg-raised text-xl font-bold"
+          >
+            {alternative.label}
+          </button>
+        )}
         <button
           type="button"
           onClick={onConfirm}

@@ -10,29 +10,30 @@ interface CompleteViewProps {
   title: string
   elapsedMs: number
   summary: string
-  /** Whether it was long enough to be recorded. */
-  counts: boolean
-  /** The recorded session, or null until it's saved. */
+  /** Too short to be recorded unless the person asks for it. */
+  tooShort: boolean
+  /** The recorded session, or null if it isn't recorded. */
   sessionId: string | null
   activity: Activity
   log: Log
   saveFailed: boolean
   onRate: (id: string, rating: Rating) => void
+  onRecordChange: (record: boolean) => void
   onAgain: () => void
   onDone: () => void
 }
 
 export function CompleteView(props: CompleteViewProps) {
-  const { title, elapsedMs, summary, counts, sessionId, activity, log, saveFailed } = props
-  const { onRate, onAgain, onDone } = props
+  const { title, elapsedMs, summary, tooShort, sessionId, activity, log, saveFailed } = props
+  const { onRate, onRecordChange, onAgain, onDone } = props
   const session = activity.sessions.find((s) => s.id === sessionId)
 
   return (
     <div className="phase phase-done fixed inset-0 z-50 overflow-y-auto">
-      <div className="safe-top safe-bottom mx-auto flex min-h-full max-w-xl flex-col gap-6 px-4">
+      <div className="safe-top safe-bottom mx-auto flex min-h-full max-w-xl flex-col gap-4 px-4">
         <div className="flex flex-1 flex-col items-center justify-center gap-5 pt-4 text-center">
-          <h1 className="type-wide text-4xl leading-none">Workout complete</h1>
-          <p className="type-digits text-[min(30vw,20dvh)]">
+          <h1 className="type-wide text-3xl leading-none">Workout complete</h1>
+          <p className="type-digits text-[min(22vw,16dvh)]">
             {formatClock(Math.round(elapsedMs / 1000))}
           </p>
           <p className="text-lg">
@@ -45,9 +46,19 @@ export function CompleteView(props: CompleteViewProps) {
             This wasn’t saved because the browser’s storage is full or blocked.
           </p>
         )}
-        {!counts && (
-          <p className="text-center text-lg">Under a minute, so it isn’t added to your activity.</p>
-        )}
+        <div className="flex items-center gap-3 rounded-3xl bg-(--phase-control) p-4">
+          <p aria-live="polite" className="min-w-0 flex-1 text-lg leading-snug">
+            <span className="block text-xl font-bold">{session ? 'Recorded' : 'Not recorded'}</span>
+            {!session && (tooShort ? 'It was under a minute' : 'It won’t count towards your streak')}
+          </p>
+          <button
+            type="button"
+            onClick={() => onRecordChange(!session)}
+            className="h-14 shrink-0 rounded-xl bg-raised px-4 text-lg font-bold"
+          >
+            {session ? 'Don’t record' : 'Record it'}
+          </button>
+        </div>
         {session && (
           <>
             <StreakNews activity={activity} log={log} sessionId={session.id} />

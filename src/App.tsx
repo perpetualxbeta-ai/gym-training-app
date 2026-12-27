@@ -5,6 +5,10 @@ import { TimerFeature } from './features/timer/TimerFeature'
 import { useStoredState } from './lib/storage'
 
 interface TabProps {
+  /** Shows a day in the workout log. */
+  onOpenDay: (date: string) => void
+  /** The day that was asked for, for the log. */
+  openDate?: string
   onOpenActivity: () => void
 }
 
@@ -33,6 +37,7 @@ export function App() {
   // Remembered, so the log is still in front if Android closes the app between sets.
   const [storedId, storeId] = useStoredState('gym.tab.v1', parseTab)
   const [activeId, setActiveId] = useState(() => (hasTimerLink() ? 'timer' : storedId))
+  const [openDate, setOpenDate] = useState<string>()
   const { Component } = TABS.find((tab) => tab.id === activeId) ?? TABS[0]
 
   useEffect(() => {
@@ -43,7 +48,8 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
-  const openTab = (id: string) => {
+  const openTab = (id: string, date?: string) => {
+    setOpenDate(date)
     setActiveId(id)
     storeId(id)
     window.scrollTo(0, 0)
@@ -52,7 +58,12 @@ export function App() {
   return (
     <>
       <div className="pb-20">
-        <Component key={activeId} onOpenActivity={() => openTab('activity')} />
+        <Component
+          key={activeId}
+          openDate={openDate}
+          onOpenActivity={() => openTab('activity')}
+          onOpenDay={(date) => openTab('log', date)}
+        />
       </div>
       <nav className="safe-bottom fixed inset-x-0 bottom-0 z-10 flex border-t border-line bg-surface px-2 pt-2">
         {TABS.map((tab) => (

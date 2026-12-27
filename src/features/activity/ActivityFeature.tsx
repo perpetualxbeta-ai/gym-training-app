@@ -33,7 +33,7 @@ const CHART_DAYS = 14
 const GOALS = Array.from({ length: 7 }, (_, i) => ({ id: String(i + 1), label: String(i + 1) }))
 
 /** Streaks, badges and history, from both the timer and the workout log. */
-export function ActivityFeature() {
+export function ActivityFeature({ onOpenDay }: { onOpenDay: (date: string) => void }) {
   const [activity, saveActivity] = useStoredState(ACTIVITY_KEY, parseActivity)
   const [log] = useStoredState(LOG_KEY, parseLog)
   const [saveFailed, setSaveFailed] = useState(false)
@@ -94,7 +94,7 @@ export function ActivityFeature() {
         </p>
       )}
       {days.slice(0, shown).map((day) => (
-        <DayCard key={day.date} day={day} onOpen={setOpenId} />
+        <DayCard key={day.date} day={day} onOpen={setOpenId} onOpenLog={() => onOpenDay(day.date)} />
       ))}
       {days.length > shown && (
         <button
@@ -223,16 +223,29 @@ function BadgeCard({ badge }: { badge: Badge }) {
   )
 }
 
-function DayCard({ day, onOpen }: { day: ActiveDay; onOpen: (sessionId: string) => void }) {
+interface DayCardProps {
+  day: ActiveDay
+  onOpen: (sessionId: string) => void
+  onOpenLog: () => void
+}
+
+function DayCard({ day, onOpen, onOpenLog }: DayCardProps) {
   return (
     <section className="overflow-hidden rounded-3xl bg-surface">
       <h3 className="px-5 pt-4 text-base text-muted">{formatDate(day.date)}</h3>
       {day.exercises.length > 0 && (
-        <div className="px-5 pt-1 pb-4">
-          <p className="text-lg font-bold wrap-break-word">{day.title || 'Logged workout'}</p>
-          <p className="line-clamp-2 text-base">{day.exercises.join(', ')}</p>
-          <p className="text-base text-muted">{describeRating(day.logRating)}</p>
-        </div>
+        <button
+          type="button"
+          onClick={onOpenLog}
+          className="flex w-full items-center gap-3 px-5 pt-1 pb-4 text-left focus-visible:-outline-offset-4"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-bold wrap-break-word">{day.title || 'Logged workout'}</span>
+            <span className="line-clamp-2 text-base">{day.exercises.join(', ')}</span>
+            <span className="block text-base text-muted">{describeRating(day.logRating)}</span>
+          </span>
+          <Icon name="edit" className="size-5" />
+        </button>
       )}
       {day.sessions.map((session) => (
         <SessionRow key={session.id} session={session} onOpen={() => onOpen(session.id)} />

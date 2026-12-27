@@ -61,7 +61,8 @@ The Activity tab shows streaks, badges, the last 12 weeks, and effort and pain o
 timers and logged exercises:
 
 - A day is active if you logged an exercise, or used a timer or corrective routine for at least a minute,
-  even if you ended it early.
+  even if you ended it early. When a timer ends you can choose not to record it, or record a shorter one.
+- To fix a mistake, tap it in the Activity tab's history to change or delete it. Streaks and badges follow.
 - The streak counts weeks in a row that met your goal, which is 3 active days until you change it. Weeks
   start on Monday. The current week can't break the streak until it's over. A new goal applies from
   the current week and leaves earlier weeks as they were.
