@@ -25,6 +25,7 @@ export function VideoScreen({ initialUrl, nav, onConverted }: VideoScreenProps) 
   const [keyDraft, setKeyDraft] = useState('')
   const [editingKey, setEditingKey] = useState(apiKey === '')
   const [busy, setBusy] = useState(false)
+  const [secondTry, setSecondTry] = useState(false)
   const [error, setError] = useState('')
   const request = useRef<AbortController | null>(null)
 
@@ -42,8 +43,11 @@ export function VideoScreen({ initialUrl, nav, onConverted }: VideoScreenProps) 
     request.current = controller
     setError('')
     setBusy(true)
+    setSecondTry(false)
     try {
-      const { config, note } = await convertVideo(url, apiKey, controller.signal)
+      const { config, note } = await convertVideo(url, apiKey, controller.signal, () =>
+        setSecondTry(true),
+      )
       if (!controller.signal.aborted) onConverted(config, note)
     } catch (e) {
       if (controller.signal.aborted) return
@@ -172,7 +176,9 @@ export function VideoScreen({ initialUrl, nav, onConverted }: VideoScreenProps) 
 
         {busy ? (
           <p role="status" className="text-lg">
-            Watching the video. This can take a minute or two, so keep the app open.
+            {secondTry
+              ? 'The first try didn’t work, so another Google model is watching the video. Keep the app open for another minute or two.'
+              : 'Watching the video. This can take a minute or two, so keep the app open.'}
           </p>
         ) : (
           <p className="text-base text-muted">

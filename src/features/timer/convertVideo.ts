@@ -2,9 +2,10 @@ import { newId } from '../../lib/id'
 import { isAllUntilDone, parseTimers } from './config'
 import type { TimerConfig } from './types'
 
-/** Tried in order: the next one is used if a model is retired, busy, over its limit or finds nothing. */
+/** Tried in order: the next one is used if a model is retired, busy, too slow, over its limit or finds nothing. */
 const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite']
-const TIMEOUT_MS = 180_000
+/** For each model. A video of about 15 minutes can take a minute or two. */
+const TIMEOUT_MS = 150_000
 
 const PROMPT = `Turn this exercise video into a workout someone can do with an app. It may be a follow-along workout, or a trainer explaining and demonstrating exercises, stretches or mobility drills to fix pain, posture or tightness. Both count. In an explanation, the drills shown are the workout, even if nobody follows along and no reps or times are given.
 
@@ -86,10 +87,17 @@ export class ConvertError extends Error {
 }
 
 /** Has Gemini watch a public YouTube video and returns it as a timer to review. */
-export async function convertVideo(videoUrl: string, apiKey: string, signal: AbortSignal) {
+export async function convertVideo(
+  videoUrl: string,
+  apiKey: string,
+  signal: AbortSignal,
+  /** Called when the first model didn't work out and the next one starts. */
+  onSecondTry: () => void,
+) {
   let failure = new ConvertError('Google’s video service isn’t available. Try again later.')
 
   for (const model of MODELS) {
+    if (model !== MODELS[0]) onSecondTry()
     const stop = AbortSignal.any([signal, AbortSignal.timeout(TIMEOUT_MS)])
     let response: Response
     let body: any
@@ -104,6 +112,8 @@ export async function convertVideo(videoUrl: string, apiKey: string, signal: Abo
             contents: [{ parts: [{ file_data: { file_uri: videoUrl } }, { text: PROMPT }] }],
             generationConfig: {
               mediaResolution: 'MEDIA_RESOLUTION_LOW',
+              // The default for Flash is medium, which can run past the time limit on longer videos.
+              thinkingConfig: { thinkingLevel: 'low' },
               responseMimeType: 'application/json',
               responseJsonSchema: SCHEMA,
             },
@@ -113,11 +123,13 @@ export async function convertVideo(videoUrl: string, apiKey: string, signal: Abo
       body = await response.json()
     } catch {
       if (signal.aborted) throw new ConvertError('Cancelled.')
-      throw new ConvertError(
-        stop.aborted
-          ? 'This took too long. Try again, or try a shorter video.'
-          : 'Couldn’t reach Google. Check your connection and try again.',
-      )
+      if (!stop.aborted) {
+        throw new ConvertError('Couldn’t reach Google. Check your connection and try again.')
+      }
+      if (!failure.foundNothing) {
+        failure = new ConvertError('Google took too long. Try again in a few minutes, or try a shorter video.')
+      }
+      continue
     }
     if (response.ok) {
       try {

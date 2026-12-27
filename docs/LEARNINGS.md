@@ -95,6 +95,9 @@ log first.
   answer now starts with a description of the video.
 - Answers vary between runs. One of those videos failed, then converted with what was probably the same
   prompt, so one success or failure proves little. An empty answer is now tried on the second model.
+- A 14-minute video ran past the 3-minute limit once descriptions were asked for, though it had finished
+  before. Longer thinking is the likely cause, but Google may just have been slow. The app now asks for `thinkingLevel: 'low'` (3.8 Flash uses medium by default, and rejects minimal), and moves
+  on to the lighter model when the first is too slow.
 - When nothing is found, the app shows what Google saw. That tells a wrong video from a missed one.
 - The list can be incomplete. A video with about five drills came back with four, and drills done on
   both sides came back as one exercise. Check the list against the video before saving.
