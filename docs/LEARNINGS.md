@@ -88,6 +88,14 @@ log first.
 - Adding them turned up an old bug: pausing, skipping, then pressing Play went back to the first
   interval. `play()` now starts at the current one.
 
+## Work until done
+
+- "Until I'm done" started as a setting on each exercise, for corrective routines. A one-exercise timer had
+  no way to choose it, so the timer's own Work setting now has it too.
+- An exercise's own choice wins, then its own work time, then the timer's setting. Changing the timer's
+  setting therefore never overrides a time someone set on purpose.
+- The setting is stored only when it's on, so timers saved earlier load and run as before.
+
 ## YouTube videos
 
 - A web page can't read YouTube's descriptions or captions, so the app can't convert a video

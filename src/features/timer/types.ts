@@ -5,7 +5,10 @@ export interface Exercise {
   workSec?: number
   /** Overrides the shared rest that follows this exercise when set. 0 means no rest. */
   restSec?: number
-  /** Has no countdown: it lasts until the person taps Done. Work times are ignored. */
+  /**
+   * True has no countdown: it lasts until the person taps Done, and work times are ignored.
+   * False is timed even when the timer's `workUntilDone` is set. See `isUntilDone`.
+   */
   untilDone?: boolean
   /** What to do before tapping Done, such as "10 slow reps". Only used with `untilDone`. */
   target?: string
@@ -23,6 +26,8 @@ export interface TimerConfig {
   exercises: Exercise[]
   prepareSec: number
   workSec: number
+  /** Work has no countdown, in every exercise that doesn't set its own ending or work time. */
+  workUntilDone?: boolean
   restSec: number
   rounds: number
 }

@@ -45,6 +45,13 @@ Android's share sheet. The models and prompt are in `src/features/timer/convertV
 the app with that timer filled in, ready to save. Each exercise can set its own `workSec` and
 `restSec`; anything left out uses the shared values.
 
+## Work until you're done
+
+For sets with no fixed length, choose **Until I'm done** under **Work** when making or editing a timer. Work
+then counts up until you tap **Done**, and the rest counts down as usual. It works for one exercise and
+for circuits, where an exercise with its own work time stays timed. In a workout file, set
+`"workUntilDone": true` on the timer.
+
 ## Corrective exercises
 
 An exercise can wait for you instead of counting down: it shows how to do it, counts up, and moves on
