@@ -6,6 +6,7 @@ import { Stepper } from '../../components/Stepper'
 import { formatDate } from '../../lib/date'
 import { RatingInput } from '../activity/RatingInput'
 import { bigButton, HistoryList, SaveFailed, ScreenFrame } from './components'
+import { GuidanceSection } from './Guidance'
 import {
   findEntry,
   formatSeconds,
@@ -34,11 +35,12 @@ interface ExerciseScreenProps {
   saveFailed: boolean
   onBack: () => void
   onChange: (change: (entry: Entry) => Entry) => void
+  onGuidanceChange: (guidance: string) => void
 }
 
 /** Logs one exercise. Values start from last time, so a repeat set takes one tap. */
 export function ExerciseScreen(props: ExerciseScreenProps) {
-  const { log, date, exercise, saveFailed, onBack, onChange } = props
+  const { log, date, exercise, saveFailed, onBack, onChange, onGuidanceChange } = props
   const [draft, setDraft] = useState<SetValues>(() => suggestSet(log, date, exercise.id))
   const [count, setCount] = useState(1)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -110,6 +112,11 @@ export function ExerciseScreen(props: ExerciseScreenProps) {
       }
     >
       {saveFailed && <SaveFailed />}
+      <GuidanceSection
+        value={exercise.guidance ?? ''}
+        startOpen={sets.length === 0}
+        onChange={onGuidanceChange}
+      />
       {last && (
         <section className="grid gap-2">
           <h2 className="text-lg font-semibold">Last time</h2>

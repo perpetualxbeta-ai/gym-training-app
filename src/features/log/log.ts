@@ -40,6 +40,7 @@ export const LIMITS = {
 
 export const MAX_NAME = 80
 export const MAX_NOTE = 1000
+export const MAX_GUIDANCE = 2000
 
 /* Reading */
 
@@ -186,11 +187,18 @@ export function saveExercise(log: Log, exercise: Exercise): Log {
   }
 }
 
+/** Leaves blank guidance out, so exercises without any are stored as before. */
+export function withGuidance({ guidance: _, ...exercise }: Exercise, guidance: string): Exercise {
+  return guidance.trim() ? { ...exercise, guidance } : exercise
+}
+
 export interface MergeResult {
   log: Log
   /** Entries that were added, and ones left out because that exercise was already logged that day. */
   added: number
   skipped: number
+  /** Exercises already in the log that had no guidance and got it from the import. */
+  guided: number
 }
 
 /** Adds imported records without changing what is already logged. */
@@ -198,11 +206,16 @@ export function mergeLog(current: Log, incoming: Log): MergeResult {
   let log = current
   let added = 0
   let skipped = 0
+  let guided = 0
   const ids = new Map<string, string>()
   for (const exercise of incoming.exercises) {
     const existing = log.exercises.find((e) => sameName(e.name, exercise.name))
     ids.set(exercise.id, existing?.id ?? exercise.id)
     if (!existing) log = saveExercise(log, exercise)
+    else if (exercise.guidance && !existing.guidance) {
+      log = saveExercise(log, withGuidance(existing, exercise.guidance))
+      guided++
+    }
   }
   for (const day of incoming.days) {
     if (day.title && !findDay(log, day.date)?.title) log = setTitle(log, day.date, day.title)
@@ -217,7 +230,7 @@ export function mergeLog(current: Log, incoming: Log): MergeResult {
       added++
     }
   }
-  return { log, added, skipped }
+  return { log, added, skipped, guided }
 }
 
 /* Parsing of stored data and backups: never trust it to match the current shape. */
@@ -250,11 +263,14 @@ export function parseLog(raw: unknown): Log {
   const stored = isObject(raw) ? raw : {}
   const log: Log = { exercises: [], days: [] }
   for (const item of list(stored.exercises)) {
-    const exercise = {
-      id: text(item.id, 40),
-      name: text(item.name, MAX_NAME).trim(),
-      group: text(item.group, MAX_NAME) || 'Other',
-    }
+    const exercise = withGuidance(
+      {
+        id: text(item.id, 40),
+        name: text(item.name, MAX_NAME).trim(),
+        group: text(item.group, MAX_NAME) || 'Other',
+      },
+      text(item.guidance, MAX_GUIDANCE),
+    )
     if (exercise.id && exercise.name) log.exercises.push(exercise)
   }
   const known = new Set(log.exercises.map((e) => e.id))

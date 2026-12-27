@@ -149,6 +149,21 @@ log first.
 - An app version from before this change reads a bodyweight set as 0 kg, so update the app before
   importing a backup made with a newer one.
 
+**Guidance for an exercise**
+
+- Guidance is one free-text field, not a list of cues to fill in. Notes from a video are typed or pasted in
+  one go, often as "#1 ... #2 ..." without line breaks, so the app splits them only when showing them.
+  What was typed is stored unchanged.
+- It is edited on the logging screen itself. Opening another screen would lose the weight and reps
+  already set for the next set.
+- It opens by itself until the first set of the day is logged, then starts folded so the set controls are
+  close to the top.
+- The sheet has one row per exercise per day and no place for exercise details, so guidance isn't copied
+  there. **Connecting a new phone to the sheet doesn't bring guidance back; a backup file does.**
+- Importing fills in guidance only where an exercise has none, like the rest of the import.
+- An app version from before this change drops guidance as soon as it saves the log, so don't go back to an
+  older version without a backup.
+
 **Reading an old spreadsheet**
 
 - A diary with one free-text cell per day, several exercises in each, can't be split reliably by the
@@ -207,6 +222,8 @@ log first.
 
 - Screen readers read a back arrow labelled "Back" the same as the "Back" muscle group, so the arrow
   is labelled "Go back".
+- macOS treats `Guidance.tsx` and `guidance.ts` as the same name, so an import can find the wrong one even though
+  the build passes on Linux. Give files names that differ by more than capitals.
 - Keep `node_modules` out of iCloud Drive if syncing gets slow. It holds thousands of files.
 - Run `npm install` on the computer that will run the app. Some packages are specific to macOS
   or Linux.

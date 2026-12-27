@@ -35,7 +35,7 @@ export function DataScreen(props: DataScreenProps) {
 
   const runImport = () => {
     if (!found) return
-    const { log: next, added, skipped } = mergeLog(log, found.log)
+    const { log: next, added, skipped, guided } = mergeLog(log, found.log)
     if (!onImport(next)) return
     const nextActivity = found.activity && mergeActivity(activity, found.activity)
     if (nextActivity && !onImportActivity(nextActivity)) return
@@ -43,6 +43,7 @@ export function DataScreen(props: DataScreenProps) {
     setSource('')
     setDone(
       `Added ${plural(added, 'record')}${timers > 0 ? ` and ${plural(timers, 'timer session')}` : ''}.` +
+        (guided > 0 ? ` Added guidance to ${plural(guided, 'exercise')}.` : '') +
         (skipped > 0 ? ` Left out ${skipped} already in your log.` : ''),
     )
   }
@@ -131,7 +132,7 @@ export function DataScreen(props: DataScreenProps) {
         </p>
         <button
           type="button"
-          disabled={log.days.length === 0 && activity.sessions.length === 0}
+          disabled={log.exercises.length === 0 && log.days.length === 0 && activity.sessions.length === 0}
           onClick={download}
           className={`${bigButton} bg-raised`}
         >

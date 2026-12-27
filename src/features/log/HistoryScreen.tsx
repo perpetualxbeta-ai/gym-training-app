@@ -1,4 +1,5 @@
 import { Icon } from '../../components/Icon'
+import { GuidanceText } from './Guidance'
 import { HistoryList, ScreenFrame } from './components'
 import { historyOf } from './log'
 import type { Exercise, Log } from './types'
@@ -28,6 +29,12 @@ export function HistoryScreen({ log, exercise, onBack, onEdit }: HistoryScreenPr
         </button>
       }
     >
+      {exercise.guidance && (
+        <section className="grid gap-3 rounded-3xl bg-surface p-4">
+          <h2 className="text-lg font-semibold">Guidance</h2>
+          <GuidanceText value={exercise.guidance} />
+        </section>
+      )}
       {history.length > 0 ? (
         <HistoryList history={history} />
       ) : (
