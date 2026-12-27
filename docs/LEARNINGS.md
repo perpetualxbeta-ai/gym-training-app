@@ -47,8 +47,16 @@ log first.
 - A reload looks like it should update the app, but it only downloads the new version. We tested an old
   version twice that way. The button also takes about two seconds to appear. To force an update, close
   every tab or the installed app, and open it again.
-- When testing, check that the new version is running, by a line of text that changed, before
-  trusting a result.
+- After the bodyweight update there was no way to tell from the home screen whether a phone had it: the
+  only visible change was inside an exercise. So the running version is now shown at the bottom of
+  **Log > Import, sync**.
+- The version number is the count of commits, so it rises by itself. `npm run deploy` prints the number
+  it is publishing. A phone showing a lower number, or none, is still on an old version.
+- The number describes the build that is running, not the latest one published. Two deploys of the same
+  commit share a number, but their build times differ.
+- When testing, compare the version number before trusting a result.
+- In a Chrome tab, an old version can stay in use while any other tab has the app open. Look for forgotten
+  tabs if the number doesn't change.
 - An app installed from a deleted site keeps opening from its offline copy and never updates.
   Uninstall it and install from the current address.
 - Once something has been tapped, updates wait for the button (`registerType: 'prompt'`). An automatic

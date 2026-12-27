@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { formatDate, today } from '../../lib/date'
+import { versionDetail, versionName } from '../../lib/version'
 import { mergeActivity, type Activity } from '../activity/activity'
 import { bigButton, SaveFailed, ScreenFrame } from './components'
 import { readImport } from './importSheet'
@@ -141,6 +142,11 @@ export function DataScreen(props: DataScreenProps) {
       <div className="mt-4">
         <SheetSection onConnected={onSheetConnected} />
       </div>
+
+      <section className="mt-4 grid grid-cols-1 gap-1">
+        <h2 className="text-xl font-bold">{versionName}</h2>
+        <p className="text-lg text-muted">{versionDetail}</p>
+      </section>
     </ScreenFrame>
   )
 }
