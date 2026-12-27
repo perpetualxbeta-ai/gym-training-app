@@ -21,6 +21,8 @@ Prices, limits and menus were checked in December 2026 and may have changed.
   Pages** once gave the account its `workers.dev` name. The address could then be switched on in
   the project's own **Domains** tab, not the Domains item in the left menu.
 - Publish with `npm run deploy`. Don't use the drop page again: it creates a second site.
+- Deploy from a clone of this repo. A copied folder without `.git` can't fetch branches or updates.
+- Merge a branch into `main` after deploying it. Otherwise the next deploy from `main` undoes it.
 - The first deploy opens a browser window to authorize Wrangler, Cloudflare's upload tool.
 - Wrangler's warning recommending `cf` can be ignored.
 
@@ -42,9 +44,15 @@ log first.
 - The app opens from its offline copy, so the first launch after a deploy starts on the old version.
   Reloading doesn't change that. The app now installs a waiting update by itself if nothing has been
   tapped yet, and otherwise shows an update button on the home and YouTube screens.
+- A reload looks like it should update the app, but it only downloads the new version. We tested an old
+  version twice that way. The button also takes about two seconds to appear. To force an update, close
+  every tab or the installed app, and open it again.
+- When testing, check that the new version is running, by a line of text that changed, before
+  trusting a result.
 - An app installed from a deleted site keeps opening from its offline copy and never updates.
   Uninstall it and install from the current address.
-- Later than that, updates wait for a tap (`registerType: 'prompt'`). An automatic reload could end a workout.
+- Once something has been tapped, updates wait for the button (`registerType: 'prompt'`). An automatic
+  reload could end a workout.
 - Changes to the web manifest, such as the share sheet entry, can take a day to reach an
   installed app.
 
@@ -57,10 +65,17 @@ log first.
 - The timer compares clock times instead of counting ticks, so it stays right if Android pauses
   the page. Beeps are scheduled on the audio clock about 100 ms ahead.
 
-- Exercises that wait for Done have no length, so `engine.ts` gives them a duration of 0 and counts up
-  from their start. A page that Android froze catches up through timed steps but stops at one of these.
+## Corrective exercises
+
+- Corrective work is done in reps, holds and sides, not intervals, so an exercise can wait for a tap
+  on Done. It suits lessons where the trainer gives no reps or times at all.
+- They have no length, so `engine.ts` gives them a duration of 0 and counts up from their start. A page
+  that Android froze catches up through timed steps but stops at one of these.
 - A second tap on Done within 0.7 seconds is ignored. Otherwise a double tap would also finish the
   next exercise.
+- A total time would be wrong for these, so the card and builder say "at your own pace" instead.
+- Adding them turned up an old bug: pausing, skipping, then pressing Play went back to the first
+  interval. `play()` now starts at the current one.
 
 ## YouTube videos
 
@@ -71,10 +86,17 @@ log first.
 - Follow-along videos include talking between moves. Use the times the trainer states, not the
   length of the footage, and don't expect the timer to stay in step with the video.
 - Workouts often rest after only some exercises, which is why each one can have its own rest.
-- The first real corrective video, a trainer explaining four shoulder drills, came back as having no
-  exercises. The answer began with a yes/no field named `isWorkout`, which likely ruled out a lesson
-  before listing anything. It now describes the video first, and an empty answer is tried on the
-  second model and then shown with what Google saw.
+- Trainers who explain drills are different from follow-alongs: often no reps, no times and no pace. The
+  first prompt returned "no exercises" for two such videos on 27 December 2026. Its answer began with
+  a yes/no field named `isWorkout`, which probably ruled out a lesson before listing anything. The
+  answer now starts with a description of the video.
+- Answers vary between runs. One of those videos failed, then converted with what was probably the same
+  prompt, so one success or failure proves little. An empty answer is now tried on the second model.
+- When nothing is found, the app shows what Google saw. That tells a wrong video from a missed one.
+- The list can be incomplete. A video with about five drills came back with four, and drills done on
+  both sides came back as one exercise. Check the list against the video before saving.
+- Both shoulder videos have converted with the real service. Videos that mix reps with holds, or that
+  run in timed rounds, have been tested only with made-up replies.
 - Google's documentation gave `responseFormat` with `application/json`, which the API rejected.
   `responseMimeType` with `responseJsonSchema` passed its format check.
 - Gemini's free tier covers up to 8 hours of YouTube video a day. Google calls this a preview.
