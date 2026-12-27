@@ -1,0 +1,17 @@
+{
+  "source": "https://www.youtube.com/watch?v=tcSB11crOis",
+  "title": "ATHLEAN-X Overhead Shoulder Fix",
+  "mode": "circuit",
+  "prepareSec": 0,
+  "restSec": 0,
+  "rounds": 1,
+  "exercises": [
+    {"name": "Band Shoulder Stretch Left", "untilDone": true, "target": "Band on arm, arm up behind your head, step out"},
+    {"name": "Band Shoulder Stretch Right", "untilDone": true, "target": "Band on arm, arm up behind your head, step out"},
+    {"name": "Lat Roll On Side Left", "untilDone": true, "target": "Band on arm, lie on your side, roll back and forth"},
+    {"name": "Lat Roll Flat Left", "untilDone": true, "target": "Turn flat onto the roller, roll the middle of the lat"},
+    {"name": "Lat Roll On Side Right", "untilDone": true, "target": "Band on arm, lie on your side, roll back and forth"},
+    {"name": "Lat Roll Flat Right", "untilDone": true, "target": "Turn flat onto the roller, roll the middle of the lat"},
+    {"name": "Bench Upper Back Stretch", "untilDone": true, "target": "Elbows on bench, pull band apart, sink chest down, hold 30 seconds"}
+  ]
+}

@@ -13,6 +13,7 @@ const paths = {
   close: <path d="M6 6l12 12M18 6L6 18" />,
   plus: <path d="M12 5v14M5 12h14" />,
   minus: <path d="M5 12h14" />,
+  check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   up: <path d="M12 19V5M6 11l6-6 6 6" />,
   down: <path d="M12 5v14M6 13l6 6 6-6" />,
   trash: <path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13" />,

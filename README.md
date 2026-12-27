@@ -41,6 +41,15 @@ Android's share sheet. The models and prompt are in `src/features/timer/convertV
 the app with that timer filled in, ready to save. Each exercise can set its own `workSec` and
 `restSec`; anything left out uses the shared values.
 
+## Corrective exercises
+
+An exercise can wait for you instead of counting down: it shows what to do, counts up, and moves on
+when you tap **Done**. **New corrective routine** starts a timer made of these. In any circuit, tap
+an exercise's times to switch it between **Timed** and **Until I'm done**, so both kinds can be mixed.
+
+In a workout file, set `"untilDone": true` and optionally `"target": "10 slow reps"`. See
+`workouts/athlean-x-overhead-shoulder-fix.json`.
+
 ## Workout log
 
 The Log tab records exercises by day: weight, reps, sets, type of set and remarks. Each set is

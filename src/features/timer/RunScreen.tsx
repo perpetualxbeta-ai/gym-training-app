@@ -7,8 +7,8 @@ import { SoundToggles } from './components/SoundToggles'
 import { WorkoutStrip } from './components/WorkoutStrip'
 import type { WorkoutEngine } from './engine'
 import type { ScreenNav } from './nav'
-import { buildSteps, describeTimer, formatClock, formatCountdown, totalMs } from './plan'
-import type { SoundSettings, TimerConfig } from './types'
+import { buildSteps, describeTimer, formatClock, formatCountdown, hasUntilDone, stripMs, totalMs } from './plan'
+import type { SoundSettings, Step, TimerConfig } from './types'
 import { useWorkout } from './useWorkout'
 
 interface RunScreenProps {
@@ -22,7 +22,7 @@ const PHASE_COLOR = { prepare: '#D97706', work: '#059669', rest: '#2563EB' }
 
 export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps) {
   const steps = useMemo(() => buildSteps(config), [config])
-  const { engine, play, pause, skip, reset } = useWorkout(steps, sound)
+  const { engine, play, pause, skip, done, reset } = useWorkout(steps, sound)
   const { step, status } = engine
   const complete = status === 'complete'
 
@@ -107,7 +107,12 @@ export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps)
         <WorkoutProgress engine={engine} />
         <div className="flex items-baseline justify-between gap-3 text-xl font-bold tabular-nums">
           <p>{progress}</p>
-          <p>{formatClock(workoutSecondsLeft(engine))} left</p>
+          {/* With no set length there is nothing to count down to. */}
+          <p>
+            {hasUntilDone(steps)
+              ? formatClock(Math.floor((engine.elapsedMs + engine.stepSpentMs) / 1000))
+              : `${formatClock(workoutSecondsLeft(engine))} left`}
+          </p>
         </div>
 
         <main className="flex min-h-0 flex-1 flex-col items-center justify-center gap-[3dvh] text-center short:flex-row short:gap-10">
@@ -123,15 +128,40 @@ export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps)
             >
               {headline}
             </h1>
+            {step.target && (
+              <p className="mt-3 line-clamp-3 text-[min(6vw,1.75rem,3.4dvh)] leading-tight font-semibold short:mt-1.5 short:text-[5dvh]">{step.target}</p>
+            )}
             {showUpNext && (
-              <p className="mt-2 line-clamp-2 text-[min(6.5vw,2rem,6dvh)] leading-tight font-bold">
+              <p
+                className={`mt-2 leading-tight font-bold ${
+                  step.untilDone
+                    ? 'line-clamp-1 text-[min(5vw,1.5rem,3dvh)] short:hidden'
+                    : 'line-clamp-2 text-[min(6.5vw,2rem,6dvh)]'
+                }`}
+              >
                 Up Next: {upNext}
               </p>
             )}
           </div>
-          <p role="timer" className={`type-digits ${digitSize}`}>
-            {countdown}
-          </p>
+          {step.untilDone ? (
+            <button
+              type="button"
+              onClick={done}
+              className="flex min-h-28 w-full flex-1 flex-col items-center justify-center gap-[1.5dvh] rounded-[2.5rem] bg-(--phase-ink) text-(--phase) max-h-80 short:h-full short:min-h-0"
+            >
+              <span className="flex items-center gap-3">
+                <Icon name="check" className="size-[min(3.5rem,8dvh)] short:size-10" />
+                <span className="type-wide text-[min(3.75rem,8dvh)] leading-none short:text-4xl">Done</span>
+              </span>
+              <span aria-hidden="true" className="text-[min(1.875rem,4.5dvh)] leading-none font-bold tabular-nums short:text-2xl">
+                {formatClock(Math.floor(engine.stepSpentMs / 1000))}
+              </span>
+            </button>
+          ) : (
+            <p role="timer" className={`type-digits ${digitSize}`}>
+              {countdown}
+            </p>
+          )}
           <p className="h-7 text-xl leading-7 font-bold short:hidden">{status === 'paused' ? 'Paused' : ''}</p>
         </main>
 
@@ -144,7 +174,10 @@ export function RunScreen({ config, sound, onSoundChange, nav }: RunScreenProps)
           <button
             type="button"
             onClick={running ? pause : play}
-            className="flex h-24 flex-col items-center justify-center gap-1 rounded-3xl bg-(--phase-ink) text-xl font-bold text-(--phase) short:h-18 short:flex-row short:gap-3"
+            // Done is the main button when there is one, so this one steps back.
+            className={`flex h-24 flex-col items-center justify-center gap-1 rounded-3xl text-xl font-bold short:h-18 short:flex-row short:gap-3 ${
+              step.untilDone ? 'bg-(--phase-control)' : 'bg-(--phase-ink) text-(--phase)'
+            }`}
           >
             <Icon name={running ? 'pause' : 'play'} className="size-10" />
             {running ? 'Pause' : 'Play'}
@@ -218,7 +251,8 @@ function useFrame(draw: () => void) {
   }, [])
 }
 
-const fractionUsed = (engine: WorkoutEngine) => 1 - engine.remainingMs / engine.step.durationMs
+const fractionUsed = ({ step, remainingMs }: WorkoutEngine) =>
+  step.untilDone ? 0 : 1 - remainingMs / step.durationMs
 
 /** The phase color drains from the top as the interval runs out, readable across a room. */
 function TimeUsedShade({ engine }: { engine: WorkoutEngine }) {
@@ -231,13 +265,15 @@ function TimeUsedShade({ engine }: { engine: WorkoutEngine }) {
   )
 }
 
+const stripTotal = (steps: Step[]) => steps.reduce((sum, step) => sum + stripMs(step), 0)
+
 function WorkoutProgress({ engine }: { engine: WorkoutEngine }) {
   const ref = useRef<HTMLDivElement>(null)
-  const total = useMemo(() => totalMs(engine.steps), [engine])
+  const total = useMemo(() => stripTotal(engine.steps), [engine])
   useFrame(() => {
     if (!ref.current) return
-    const before = totalMs(engine.steps.slice(0, engine.index))
-    const position = (before + engine.step.durationMs - engine.remainingMs) / total
+    const before = stripTotal(engine.steps.slice(0, engine.index))
+    const position = (before + fractionUsed(engine) * stripMs(engine.step)) / total
     ref.current.style.left = `${position * 100}%`
   })
   return (

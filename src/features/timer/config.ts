@@ -24,6 +24,22 @@ export const newTimer = (): TimerConfig => ({
   rounds: 8,
 })
 
+/** Corrective work goes at the person's own pace, so there is nothing to count down. */
+export const newCorrective = (): TimerConfig => ({
+  ...newTimer(),
+  mode: 'circuit',
+  exercises: [
+    { ...newExercise(), untilDone: true },
+    { ...newExercise(), untilDone: true },
+  ],
+  prepareSec: 0,
+  restSec: 0,
+  rounds: 1,
+})
+
+export const isAllUntilDone = (config: TimerConfig) =>
+  config.mode === 'circuit' && config.exercises.every((e) => e.untilDone)
+
 const preset = (config: Partial<TimerConfig>): TimerConfig => ({
   ...newTimer(),
   exercises: [],
@@ -35,15 +51,21 @@ export const PRESETS: TimerConfig[] = [
   preset({ id: 'preset-hiit', title: 'HIIT', workSec: 40, restSec: 20, rounds: 10 }),
 ]
 
+function defaultTitle(config: TimerConfig) {
+  if (config.mode === 'single') return 'Interval timer'
+  return isAllUntilDone(config) ? 'Corrective routine' : 'Circuit'
+}
+
 /** Fills in anything left blank, so a saved timer always has names to show and say. */
 export function finalizeTimer(config: TimerConfig): TimerConfig {
   return {
     ...config,
-    title: config.title.trim() || (config.mode === 'circuit' ? 'Circuit' : 'Interval timer'),
+    title: config.title.trim() || defaultTitle(config),
     exerciseName: config.exerciseName.trim(),
     exercises: config.exercises.map((exercise, i) => ({
       ...exercise,
       name: exercise.name.trim() || `Exercise ${i + 1}`,
+      ...(exercise.target !== undefined && { target: exercise.target.trim() || undefined }),
     })),
   }
 }
@@ -54,9 +76,10 @@ type Loose = Record<string, unknown>
 const isObject = (v: unknown): v is Loose => typeof v === 'object' && v !== null
 /** Timers can also arrive by link, so sizes are capped as well as types checked. */
 const MAX_NAME = 40
+export const MAX_TARGET = 80
 const MAX_EXERCISES = 50
-const text = (v: unknown, fallback = '') =>
-  typeof v === 'string' ? v.slice(0, MAX_NAME) : fallback
+const text = (v: unknown, fallback = '', max = MAX_NAME) =>
+  typeof v === 'string' ? v.slice(0, max) : fallback
 const number = (v: unknown, { min, max }: { min: number; max: number }, fallback: number) =>
   typeof v === 'number' && Number.isFinite(v)
     ? Math.min(max, Math.max(min, Math.round(v)))
@@ -67,6 +90,11 @@ function parseExercise(raw: unknown): Exercise[] {
   const exercise: Exercise = { id: text(raw.id) || newId(), name: text(raw.name) }
   if (typeof raw.workSec === 'number') exercise.workSec = number(raw.workSec, LIMITS.workSec, 40)
   if (typeof raw.restSec === 'number') exercise.restSec = number(raw.restSec, LIMITS.restSec, 20)
+  if (raw.untilDone === true) {
+    exercise.untilDone = true
+    const target = text(raw.target, '', MAX_TARGET)
+    if (target) exercise.target = target
+  }
   return [exercise]
 }
 

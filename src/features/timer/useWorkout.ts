@@ -62,6 +62,10 @@ export function useWorkout(steps: Step[], sound: SoundSettings) {
       stopSpeech()
       engine.skip()
     },
+    done: () => {
+      unlockAudio()
+      engine.done()
+    },
     reset: () => {
       stopSpeech()
       engine.reset()

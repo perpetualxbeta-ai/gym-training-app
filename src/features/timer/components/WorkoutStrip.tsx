@@ -1,5 +1,5 @@
 import { memo } from 'react'
-import { totalMs } from '../plan'
+import { stripMs } from '../plan'
 import type { Step } from '../types'
 
 const FILL = {
@@ -17,9 +17,10 @@ export const WorkoutStrip = memo(function WorkoutStrip({
   className?: string
 }) {
   let x = 0
+  const total = steps.reduce((sum, step) => sum + stripMs(step), 0)
   return (
     <svg
-      viewBox={`0 0 ${totalMs(steps)} 1`}
+      viewBox={`0 0 ${total} 1`}
       preserveAspectRatio="none"
       shapeRendering="crispEdges"
       aria-hidden="true"
@@ -27,9 +28,11 @@ export const WorkoutStrip = memo(function WorkoutStrip({
     >
       {steps.map((step, i) => {
         const start = x
-        x += step.durationMs
+        x += stripMs(step)
+        // A gap after each untimed exercise, as several in a row would look like one block.
+        const width = stripMs(step) - (step.untilDone && i < steps.length - 1 ? total / 150 : 0)
         return (
-          <rect key={i} x={start} width={step.durationMs} height="1" className={FILL[step.phase]} />
+          <rect key={i} x={start} width={Math.max(width, 0)} height="1" className={FILL[step.phase]} />
         )
       })}
     </svg>

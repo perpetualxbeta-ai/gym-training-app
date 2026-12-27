@@ -56,6 +56,11 @@ log first.
 - The timer compares clock times instead of counting ticks, so it stays right if Android pauses
   the page. Beeps are scheduled on the audio clock about 100 ms ahead.
 
+- Exercises that wait for Done have no length, so `engine.ts` gives them a duration of 0 and counts up
+  from their start. A page that Android froze catches up through timed steps but stops at one of these.
+- A second tap on Done within 0.7 seconds is ignored. Otherwise a double tap would also finish the
+  next exercise.
+
 ## YouTube videos
 
 - A web page can't read YouTube's descriptions or captions, so the app can't convert a video

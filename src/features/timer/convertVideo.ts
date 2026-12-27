@@ -6,22 +6,24 @@ import type { TimerConfig } from './types'
 const MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite']
 const TIMEOUT_MS = 180_000
 
-const PROMPT = `Turn this follow-along workout video into an interval timer.
+const PROMPT = `Turn this exercise video into a workout someone can do with an app. It may be a follow-along workout, or a lesson that teaches corrective, mobility or stretching exercises.
 
 List every interval the viewer performs, in order. For each one give:
 - name: what the exercise is called in the video, in Title Case, at most 40 characters.
-- workSec: seconds of work.
+- untilDone: true if it has no work time to follow: it is counted in reps, or it is a corrective exercise or stretch the viewer does at their own pace. False if it is timed.
+- target: for untilDone only, what the trainer says to do before moving on, such as "10 slow reps" or "Hold 30 seconds", or a short form cue if no amount is given. At most 80 characters. Never invent an amount. Empty if timed.
+- workSec: seconds of work, or 0 if untilDone is true.
 - restSec: seconds of rest straight after it, or 0 if the next exercise follows directly.
 
 Rules:
 - Use the times the trainer says or shows on screen. Prefer a stated format ("40 seconds on, 20 off") over measuring the footage, which includes talking.
 - If an exercise is split into sides or directions with their own times, list each as its own interval with restSec 0 between them.
 - If the same list is repeated, list it once and set rounds. If the video shows it once, rounds is 1, even if the trainer suggests repeating it.
-- Leave out the introduction, demonstrations and closing talk.
-- If exercises are counted in reps, estimate the seconds from the footage.
+- Leave out the introduction, talking and closing. In a follow-along workout, also leave out demonstrations.
+- In a lesson, list the exercises the trainer recommends, in the order to do them, and leave out ones shown as mistakes. List left and right sides as separate exercises if they are done one at a time.
 - title: the trainer or channel and the workout, at most 40 characters.
-- timesStated: true only if the work and rest times were said or shown, false if you estimated any.
-- isWorkout: false if the video has no exercises to follow, with an empty list.`
+- timesStated: false if you estimated any work or rest time, otherwise true.
+- isWorkout: false if the video has no exercises to do, with an empty list.`
 
 const SCHEMA = {
   type: 'object',
@@ -38,8 +40,10 @@ const SCHEMA = {
           name: { type: 'string' },
           workSec: { type: 'integer' },
           restSec: { type: 'integer' },
+          untilDone: { type: 'boolean' },
+          target: { type: 'string' },
         },
-        required: ['name', 'workSec', 'restSec'],
+        required: ['name', 'workSec', 'restSec', 'untilDone', 'target'],
       },
     },
   },
@@ -51,7 +55,13 @@ interface VideoWorkout {
   title: string
   rounds: number
   timesStated: boolean
-  exercises: { name: string; workSec: number; restSec: number }[]
+  exercises: {
+    name: string
+    workSec: number
+    restSec: number
+    untilDone: boolean
+    target: string
+  }[]
 }
 
 /** An error whose message can be shown as it is. */
@@ -133,12 +143,13 @@ function toTimer(body: any): { config: TimerConfig; note: string } {
     throw unreadable
   }
   if (video?.isWorkout === false) {
-    throw new ConvertError('This doesn’t look like a follow-along workout, so there’s nothing to time.')
+    throw new ConvertError('This video doesn’t seem to have exercises to do.')
   }
   if (!Array.isArray(video?.exercises) || video.exercises.length === 0) throw unreadable
 
   // The most common times become the shared ones, so a single edit changes them all.
-  const workSec = mostCommon(video.exercises.map((e) => e.workSec))
+  const timed = video.exercises.filter((e) => !e.untilDone)
+  const workSec = timed.length > 0 ? mostCommon(timed.map((e) => e.workSec)) : undefined
   const restSec = mostCommon(video.exercises.map((e) => e.restSec))
   const [config] = parseTimers([
     {
@@ -151,7 +162,9 @@ function toTimer(body: any): { config: TimerConfig; note: string } {
       rounds: video.rounds,
       exercises: video.exercises.map((e) => ({
         name: e.name,
-        ...(e.workSec !== workSec && { workSec: e.workSec }),
+        ...(e.untilDone
+          ? { untilDone: true, target: e.target }
+          : e.workSec !== workSec && { workSec: e.workSec }),
         ...(e.restSec !== restSec && { restSec: e.restSec }),
       })),
     },

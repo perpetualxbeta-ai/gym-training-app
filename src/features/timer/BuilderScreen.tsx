@@ -4,9 +4,9 @@ import { Icon } from '../../components/Icon'
 import { Stepper } from '../../components/Stepper'
 import { ExerciseList } from './components/ExerciseList'
 import { WorkoutStrip } from './components/WorkoutStrip'
-import { DEFAULT_EXERCISE, finalizeTimer, LIMITS } from './config'
+import { DEFAULT_EXERCISE, finalizeTimer, isAllUntilDone, LIMITS } from './config'
 import type { ScreenNav } from './nav'
-import { buildSteps, formatClock, totalMs } from './plan'
+import { buildSteps, formatClock, hasUntilDone, totalMs } from './plan'
 import type { TimerConfig } from './types'
 
 interface BuilderScreenProps {
@@ -132,14 +132,16 @@ export function BuilderScreen(props: BuilderScreenProps) {
               value={draft.prepareSec}
               onChange={(prepareSec) => update({ prepareSec })}
             />
-            <Stepper
-              label="Work"
-              unit="seconds"
-              step={5}
-              {...LIMITS.workSec}
-              value={draft.workSec}
-              onChange={(workSec) => update({ workSec })}
-            />
+            {!isAllUntilDone(draft) && (
+              <Stepper
+                label="Work"
+                unit="seconds"
+                step={5}
+                {...LIMITS.workSec}
+                value={draft.workSec}
+                onChange={(workSec) => update({ workSec })}
+              />
+            )}
             <Stepper
               label="Rest"
               unit="seconds"
@@ -163,9 +165,13 @@ export function BuilderScreen(props: BuilderScreenProps) {
         <div className="safe-bottom mx-auto flex max-w-xl items-center gap-3 px-4 pt-3">
           <p className="min-w-18 leading-none">
             <span className="mb-1.5 block text-base text-muted">Total</span>
-            <span className="type-digits block text-3xl">
-              {formatClock(Math.round(totalMs(steps) / 1000))}
-            </span>
+            {hasUntilDone(steps) ? (
+              <span className="block text-lg font-bold">Your pace</span>
+            ) : (
+              <span className="type-digits block text-3xl">
+                {formatClock(Math.round(totalMs(steps) / 1000))}
+              </span>
+            )}
           </p>
           <button
             type="button"

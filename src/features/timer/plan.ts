@@ -6,6 +6,8 @@ const circuitTimes = (config: TimerConfig) =>
     name: e.name.trim() || `Exercise ${i + 1}`,
     workSec: e.workSec ?? config.workSec,
     restSec: e.restSec ?? config.restSec,
+    untilDone: e.untilDone ?? false,
+    target: e.target?.trim() || undefined,
   }))
 
 /** Expands a timer into its full list of intervals. There is no rest after the last one. */
@@ -18,6 +20,8 @@ export function buildSteps(config: TimerConfig): Step[] {
             name: config.exerciseName.trim() || DEFAULT_EXERCISE,
             workSec: config.workSec,
             restSec: config.restSec,
+            untilDone: false,
+            target: undefined,
           },
         ]
 
@@ -35,7 +39,8 @@ export function buildSteps(config: TimerConfig): Step[] {
     exercises.forEach((exercise, i) => {
       steps.push({
         phase: 'work',
-        durationMs: exercise.workSec * 1000,
+        durationMs: exercise.untilDone ? 0 : exercise.workSec * 1000,
+        ...(exercise.untilDone && { untilDone: true, target: exercise.target }),
         exercise: exercise.name,
         round,
         exerciseNumber: i + 1,
@@ -55,7 +60,13 @@ export function buildSteps(config: TimerConfig): Step[] {
   return steps
 }
 
+/** Leaves out exercises that last until Done is tapped. */
 export const totalMs = (steps: Step[]) => steps.reduce((sum, s) => sum + s.durationMs, 0)
+
+export const hasUntilDone = (steps: Step[]) => steps.some((s) => s.untilDone)
+
+/** Width in the workout strip. Exercises without a set length are drawn as 30 seconds. */
+export const stripMs = (step: Step) => (step.untilDone ? 30_000 : step.durationMs)
 
 /** 45 -> "45", 90 -> "1:30" */
 export function formatCountdown(seconds: number) {
@@ -74,14 +85,21 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export function describeTimer(config: TimerConfig) {
   const parts: string[] = []
-  const times = config.mode === 'circuit' ? circuitTimes(config) : [config]
-  const { workSec, restSec } = times[0]
+  const times = config.mode === 'circuit' ? circuitTimes(config) : [{ ...config, untilDone: false }]
+  const timed = times.filter((t) => !t.untilDone)
+  const { restSec } = times[0]
   // Times are only worth stating when they hold for every exercise.
-  if (times.every((t) => t.workSec === workSec)) parts.push(`${formatShort(workSec)} work`)
+  if (timed.length > 0 && timed.every((t) => t.workSec === timed[0].workSec)) {
+    parts.push(`${formatShort(timed[0].workSec)} work`)
+  }
   if (restSec > 0 && times.every((t) => t.restSec === restSec)) {
     parts.push(`${formatShort(restSec)} rest`)
   }
   if (config.mode === 'circuit') parts.push(plural(config.exercises.length, 'exercise'))
+  if (timed.length === 0) parts.push('at your own pace')
+  else if (timed.length < times.length) {
+    parts.push(`${times.length - timed.length} at your own pace`)
+  }
   parts.push(plural(config.rounds, 'round'))
   return parts.join(', ')
 }

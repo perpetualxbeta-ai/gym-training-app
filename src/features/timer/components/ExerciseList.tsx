@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Icon, type IconName } from '../../../components/Icon'
 import { Stepper } from '../../../components/Stepper'
-import { LIMITS, newExercise } from '../config'
+import { LIMITS, MAX_TARGET, newExercise } from '../config'
 import type { Exercise } from '../types'
 
 interface ExerciseListProps {
@@ -26,7 +26,9 @@ export function ExerciseList({
     onChange(next)
   }
   const add = () => {
-    const exercise = newExercise()
+    // The next exercise is most likely of the same kind as the last.
+    const exercise: Exercise = { ...newExercise() }
+    if (exercises.at(-1)?.untilDone) exercise.untilDone = true
     focusId.current = exercise.id
     onChange([...exercises, exercise])
   }
@@ -60,6 +62,11 @@ export function ExerciseList({
     </div>
   )
 }
+
+const ENDINGS = [
+  { untilDone: false, label: 'Timed' },
+  { untilDone: true, label: 'Until I’m done' },
+]
 
 interface ExerciseRowProps {
   exercise: Exercise
@@ -108,15 +115,30 @@ function ExerciseRow(props: ExerciseRowProps) {
           className="h-14 min-w-0 flex-1 rounded-xl bg-canvas px-4 text-lg font-semibold placeholder:font-normal placeholder:text-muted"
         />
       </div>
+      {exercise.untilDone && (
+        <input
+          type="text"
+          aria-label={`What to do for ${name}`}
+          placeholder="10 slow reps (optional)"
+          value={exercise.target ?? ''}
+          autoCapitalize="sentences"
+          autoComplete="off"
+          enterKeyHint="done"
+          maxLength={MAX_TARGET}
+          onChange={(e) => onChange({ ...exercise, target: e.target.value })}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+          className="mt-2 h-14 w-full rounded-xl bg-canvas px-4 text-base placeholder:text-muted"
+        />
+      )}
       <div className="mt-2 flex items-center gap-2">
         <button
           type="button"
           aria-expanded={editingTime}
-          aria-label={`Times for ${name}: ${workSec} seconds work, ${restSec} seconds rest`}
+          aria-label={`Times for ${name}: ${exercise.untilDone ? 'until you tap done' : `${workSec} seconds work`}, ${restSec} seconds rest`}
           onClick={() => setEditingTime(!editingTime)}
           className="h-14 flex-1 rounded-xl bg-raised px-3 text-left text-base leading-tight font-semibold"
         >
-          {workSec}s work
+          {exercise.untilDone ? 'Until done' : `${workSec}s work`}
           <span className="block font-normal text-muted">
             {restSec > 0 ? `${restSec}s rest` : 'No rest'}
           </span>
@@ -132,14 +154,34 @@ function ExerciseRow(props: ExerciseRowProps) {
       </div>
       {editingTime && (
         <div className="mt-3 grid gap-3">
-          <Stepper
-            label="Work"
-            unit="seconds"
-            step={5}
-            {...LIMITS.workSec}
-            value={workSec}
-            onChange={(next) => onChange({ ...exercise, workSec: next })}
-          />
+          <div
+            role="radiogroup"
+            aria-label={`How ${name} ends`}
+            className="grid grid-cols-2 gap-1.5 rounded-2xl bg-canvas p-1.5"
+          >
+            {ENDINGS.map(({ untilDone, label }) => (
+              <button
+                key={label}
+                type="button"
+                role="radio"
+                aria-checked={(exercise.untilDone ?? false) === untilDone}
+                onClick={() => onChange({ ...exercise, untilDone: untilDone || undefined })}
+                className="h-14 rounded-xl text-base font-bold text-muted aria-checked:bg-ink aria-checked:text-canvas"
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {!exercise.untilDone && (
+            <Stepper
+              label="Work"
+              unit="seconds"
+              step={5}
+              {...LIMITS.workSec}
+              value={workSec}
+              onChange={(next) => onChange({ ...exercise, workSec: next })}
+            />
+          )}
           <Stepper
             label="Rest after"
             unit="seconds"
@@ -152,7 +194,7 @@ function ExerciseRow(props: ExerciseRowProps) {
             <button
               type="button"
               onClick={() => {
-                onChange({ id: exercise.id, name: exercise.name })
+                onChange({ ...exercise, workSec: undefined, restSec: undefined })
                 setEditingTime(false)
               }}
               className="h-14 rounded-xl bg-raised text-base font-semibold"

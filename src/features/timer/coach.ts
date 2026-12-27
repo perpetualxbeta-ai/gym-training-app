@@ -6,7 +6,8 @@ import type { SoundSettings, Step } from './types'
 /** Below this, a full sentence would not fit before the 3-2-1 beeps. */
 const SHORT_STEP_MS = 6000
 
-function lineFor({ phase, exercise, durationMs }: Step): string | null {
+function lineFor({ phase, exercise, durationMs, untilDone, target }: Step): string | null {
+  if (untilDone) return `${exercise}. ${target ?? 'Tap done when you finish.'}`
   if (phase === 'work') return `Go! ${exercise}.`
   if (durationMs <= 3000) return null
   if (durationMs < SHORT_STEP_MS) {

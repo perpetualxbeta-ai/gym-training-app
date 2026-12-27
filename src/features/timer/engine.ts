@@ -18,6 +18,8 @@ export interface EngineEvents {
 /** Audio cues are handed over this early and then timed by the audio clock. */
 const LOOKAHEAD_MS = 100
 const HALFWAY_MIN_MS = 30_000
+/** A second tap on Done this soon is a double tap, not another finished exercise. */
+const DOUBLE_TAP_MS = 700
 
 /**
  * Workout state machine. It compares wall-clock deadlines rather than counting ticks, so it
@@ -29,6 +31,7 @@ export class WorkoutEngine {
   /** Time spent in the workout, not counting pauses or skipped time. */
   elapsedMs = 0
 
+  /** For a step without a set length (`untilDone`), its duration is 0, so this is its start. */
   private endsAt = 0
   private pausedMs: number
   private nextCount = 3
@@ -48,13 +51,30 @@ export class WorkoutEngine {
     return this.steps[this.index]
   }
 
+  /** Below zero once a step runs past its duration, as every `untilDone` step does. */
+  private get untilEndMs() {
+    return this.status === 'running' ? this.endsAt - this.now() : this.pausedMs
+  }
+
   get remainingMs() {
     if (this.status === 'complete') return 0
-    return Math.max(0, this.status === 'running' ? this.endsAt - this.now() : this.pausedMs)
+    return Math.max(0, this.untilEndMs)
   }
 
   get secondsLeft() {
     return Math.ceil(this.remainingMs / 1000)
+  }
+
+  /** Time spent in the current step, not counting pauses. */
+  get stepSpentMs() {
+    if (this.status === 'complete') return 0
+    const spent = this.step.durationMs - this.untilEndMs
+    return this.step.untilDone ? spent : Math.min(spent, this.step.durationMs)
+  }
+
+  /** The seconds on screen: counting up for `untilDone` steps, down for the rest. */
+  private get shownSeconds() {
+    return this.step.untilDone ? Math.floor(this.stepSpentMs / 1000) : this.secondsLeft
   }
 
   play() {
@@ -64,7 +84,7 @@ export class WorkoutEngine {
     this.endsAt = this.now() + this.pausedMs
     if (fresh) {
       this.events.onTransition(this.step, 0)
-      this.enter(0, this.endsAt)
+      this.enter(this.index, this.endsAt)
     }
     this.events.onChange()
   }
@@ -73,15 +93,14 @@ export class WorkoutEngine {
     if (this.status !== 'running') return
     this.tick() // Settle any deadline that has already passed.
     if (this.status !== 'running') return
-    this.pausedMs = this.remainingMs
+    this.pausedMs = this.untilEndMs
     this.status = 'paused'
     this.events.onChange()
   }
 
   skip() {
     if (this.status === 'complete') return
-    if (this.status === 'running') this.elapsedMs += this.step.durationMs - this.remainingMs
-    else if (this.status === 'paused') this.elapsedMs += this.step.durationMs - this.pausedMs
+    this.elapsedMs += this.stepSpentMs
     const next = this.steps[this.index + 1]
 
     if (this.status === 'running' || !next) {
@@ -96,6 +115,18 @@ export class WorkoutEngine {
       this.resetCues()
     }
     this.events.onChange()
+  }
+
+  /** The person finished an `untilDone` step. Moves on, even from a pause. */
+  done() {
+    if (this.status === 'complete' || !this.step.untilDone) return
+    if (this.status === 'running') {
+      if (this.stepSpentMs < DOUBLE_TAP_MS) return
+    } else {
+      this.endsAt = this.now() + this.pausedMs
+      this.status = 'running'
+    }
+    this.skip()
   }
 
   reset() {
@@ -114,7 +145,7 @@ export class WorkoutEngine {
     // Deadlines passed since the last tick. Several, if the page was frozen for a while.
     let index = this.index
     let endsAt = this.endsAt
-    while (index < this.steps.length && this.now() >= endsAt) {
+    while (index < this.steps.length && !this.steps[index].untilDone && this.now() >= endsAt) {
       this.elapsedMs += this.steps[index].durationMs
       index += 1
       if (index < this.steps.length) endsAt += this.steps[index].durationMs
@@ -129,13 +160,14 @@ export class WorkoutEngine {
     }
 
     this.fireCues()
-    if (this.secondsLeft !== this.lastSeconds) {
-      this.lastSeconds = this.secondsLeft
+    if (this.shownSeconds !== this.lastSeconds) {
+      this.lastSeconds = this.shownSeconds
       this.events.onChange()
     }
   }
 
   private fireCues() {
+    if (this.step.untilDone) return
     const left = this.remainingMs
 
     while (this.nextCount > 0 && left <= this.nextCount * 1000 + LOOKAHEAD_MS) {
@@ -161,7 +193,7 @@ export class WorkoutEngine {
     this.index = index
     this.endsAt = endsAt
     this.resetCues()
-    this.lastSeconds = this.secondsLeft
+    this.lastSeconds = this.shownSeconds
     this.events.onStep(this.step)
   }
 

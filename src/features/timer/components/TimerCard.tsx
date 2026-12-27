@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react'
 import { Icon } from '../../../components/Icon'
-import { buildSteps, describeTimer, formatClock, totalMs } from '../plan'
+import { buildSteps, describeTimer, formatClock, hasUntilDone, totalMs } from '../plan'
 import type { TimerConfig } from '../types'
 import { WorkoutStrip } from './WorkoutStrip'
 
@@ -29,9 +29,11 @@ export function TimerCard({ config, onStart, children }: TimerCardProps) {
               {config.title}
             </span>
             <span className="mt-2 flex items-center gap-3">
-              <span className="type-digits text-4xl">
-                {formatClock(Math.round(totalMs(steps) / 1000))}
-              </span>
+              {!hasUntilDone(steps) && (
+                <span className="type-digits text-4xl">
+                  {formatClock(Math.round(totalMs(steps) / 1000))}
+                </span>
+              )}
               <span className="text-base leading-tight text-muted">{describeTimer(config)}</span>
             </span>
           </span>

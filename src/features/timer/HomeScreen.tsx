@@ -4,7 +4,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Icon } from '../../components/Icon'
 import { SoundToggles } from './components/SoundToggles'
 import { TimerCard } from './components/TimerCard'
-import { newTimer, PRESETS } from './config'
+import { newCorrective, newTimer, PRESETS } from './config'
 import type { SoundSettings, TimerConfig } from './types'
 
 interface HomeScreenProps {
@@ -74,6 +74,13 @@ export function HomeScreen(props: HomeScreenProps) {
         className="flex h-18 shrink-0 items-center justify-center gap-3 rounded-3xl bg-raised text-xl font-bold"
       >
         <Icon name="plus" /> New timer
+      </button>
+      <button
+        type="button"
+        onClick={() => onCreate(newCorrective())}
+        className="flex h-18 shrink-0 items-center justify-center gap-3 rounded-3xl bg-raised text-xl font-bold"
+      >
+        <Icon name="check" /> New corrective routine
       </button>
       <button
         type="button"

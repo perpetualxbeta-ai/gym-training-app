@@ -5,6 +5,10 @@ export interface Exercise {
   workSec?: number
   /** Overrides the shared rest that follows this exercise when set. 0 means no rest. */
   restSec?: number
+  /** Has no countdown: it lasts until the person taps Done. Work times are ignored. */
+  untilDone?: boolean
+  /** What to do before tapping Done, such as "10 slow reps". Only used with `untilDone`. */
+  target?: string
 }
 
 export interface TimerConfig {
@@ -26,7 +30,11 @@ export type Phase = 'prepare' | 'work' | 'rest'
 /** One interval of a workout, with all that the screen and the coach need to know. */
 export interface Step {
   phase: Phase
+  /** 0 when `untilDone` is set, because the length isn't known. */
   durationMs: number
+  /** Work that ends with a tap on Done instead of a countdown. */
+  untilDone?: boolean
+  target?: string
   /** The exercise being done, or during prepare and rest, the one coming up. */
   exercise: string
   round: number
