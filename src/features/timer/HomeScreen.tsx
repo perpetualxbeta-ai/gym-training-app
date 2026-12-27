@@ -27,7 +27,7 @@ export function HomeScreen(props: HomeScreenProps) {
     <main className="safe-top safe-bottom mx-auto flex min-h-dvh max-w-xl flex-col gap-4 px-4">
       <h1 className="type-wide pt-2 text-3xl">Gym Timer</h1>
       <SoundToggles sound={sound} onChange={onSoundChange} />
-      <AppNotices />
+      <AppNotices updateOnOpen />
       {saveFailed && (
         <p role="alert" className="rounded-2xl bg-surface p-4 text-base text-danger">
           Your last change wasn’t saved because Chrome’s storage is full or blocked. Free up space

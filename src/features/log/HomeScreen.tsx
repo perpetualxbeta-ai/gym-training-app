@@ -28,7 +28,7 @@ export function HomeScreen({ log, saveFailed, onOpenDay, onOpenHistory, onOpenDa
   return (
     <main className="safe-top mx-auto flex min-h-dvh max-w-xl flex-col gap-4 px-4 pb-6">
       <h1 className="type-wide pt-2 text-3xl">Workout log</h1>
-      <AppNotices />
+      <AppNotices updateOnOpen />
       {saveFailed && <SaveFailed />}
 
       <button

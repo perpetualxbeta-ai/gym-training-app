@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { AppNotices } from '../../components/AppNotices'
 import { Icon } from '../../components/Icon'
 import { useStoredState } from '../../lib/storage'
 import { useWakeLock } from '../../lib/useWakeLock'
@@ -67,6 +68,8 @@ export function VideoScreen({ initialUrl, nav, onConverted }: VideoScreenProps) 
           </button>
           <h1 className="type-wide text-2xl">Timer from YouTube</h1>
         </header>
+
+        {!busy && <AppNotices />}
 
         {error && (
           <p role="alert" className="rounded-2xl bg-surface p-4 text-lg text-danger">

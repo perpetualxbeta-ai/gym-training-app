@@ -1,11 +1,26 @@
+import { useEffect } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 
-/** Shown on the home screen only, so an update never interrupts a workout. */
-export function AppNotices() {
+let touched = false
+for (const event of ['pointerdown', 'keydown']) {
+  window.addEventListener(event, () => (touched = true), { capture: true, once: true })
+}
+
+interface AppNoticesProps {
+  /** Installs an update straight away if the app was just opened and nothing has been tapped. */
+  updateOnOpen?: boolean
+}
+
+/** Never shown during a workout, so an update can't interrupt one. */
+export function AppNotices({ updateOnOpen = false }: AppNoticesProps) {
   const {
     needRefresh: [updateReady],
     updateServiceWorker,
   } = useRegisterSW()
+
+  useEffect(() => {
+    if (updateReady && updateOnOpen && !touched) void updateServiceWorker(true)
+  }, [updateReady, updateOnOpen, updateServiceWorker])
 
   return (
     <>

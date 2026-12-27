@@ -39,11 +39,12 @@ log first.
 
 ## Installed app and updates
 
-- The app opens from its offline copy, so a new version shows up after a restart, sometimes
-  without the update button appearing.
+- The app opens from its offline copy, so the first launch after a deploy starts on the old version.
+  Reloading doesn't change that. The app now installs a waiting update by itself if nothing has been
+  tapped yet, and otherwise shows an update button on the home and YouTube screens.
 - An app installed from a deleted site keeps opening from its offline copy and never updates.
   Uninstall it and install from the current address.
-- Updates wait for a tap (`registerType: 'prompt'`). An automatic reload could end a workout.
+- Later than that, updates wait for a tap (`registerType: 'prompt'`). An automatic reload could end a workout.
 - Changes to the web manifest, such as the share sheet entry, can take a day to reach an
   installed app.
 
