@@ -173,7 +173,7 @@ export function VideoScreen({ initialUrl, nav, onConverted }: VideoScreenProps) 
           </p>
         ) : (
           <p className="text-base text-muted">
-            Works with public follow-along workouts. You can check everything before it’s saved.
+            Works with public workouts and corrective exercise videos. You can check everything before it’s saved.
           </p>
         )}
 
