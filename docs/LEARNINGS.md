@@ -97,7 +97,9 @@ log first.
   prompt, so one success or failure proves little. An empty answer is now tried on the second model.
 - A 14-minute video ran past the 3-minute limit once descriptions were asked for, though it had finished
   before. Longer thinking is the likely cause, but Google may just have been slow. The app now asks for `thinkingLevel: 'low'` (3.8 Flash uses medium by default, and rejects minimal), and moves
-  on to the lighter model when the first is too slow.
+  on to the lighter model when the first is too slow. The same video then converted, with all six drills.
+- An amount can be carried over from a neighbouring drill. A 30-second hold stated for one doorway stretch
+  was also given to the next one.
 - When nothing is found, the app shows what Google saw. That tells a wrong video from a missed one.
 - The list can be incomplete. A video with about five drills came back with four, and drills done on
   both sides came back as one exercise. Check the list against the video before saving.
