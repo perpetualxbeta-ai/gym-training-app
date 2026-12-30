@@ -11,27 +11,27 @@
     "dev:https": "vite --host --mode https",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host",
-    "deploy": "npm run build && npx --yes wrangler@4 deploy",
+    "deploy": "npm run build && npx --yes wrangler@4.177.0 deploy",
     "link": "node scripts/timer-link.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^6.0.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "@fontsource-variable/archivo": "6.0.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@tailwindcss/vite": "^4.3.5",
-    "@types/node": "^26.6.12",
-    "@types/react": "^19.3.4",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-basic-ssl": "^2.3.0",
-    "@vitejs/plugin-react": "^6.4.0",
-    "tailwindcss": "^4.3.5",
-    "typescript": "^7.1.2",
-    "vite": "^8.4.6",
-    "vite-plugin-pwa": "^2.0.0",
-    "workbox-build": "^7.4.1",
-    "workbox-window": "^7.4.1"
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-basic-ssl": "2.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.1.2",
+    "vite": "8.4.6",
+    "vite-plugin-pwa": "2.0.0",
+    "workbox-build": "7.4.1",
+    "workbox-window": "7.4.1"
   }
 }
