@@ -13,3 +13,4 @@ Claude outputs
 *.xlsx
 workout-log-*.json
 workout-history*.json
+workout-program*.json

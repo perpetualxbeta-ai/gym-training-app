@@ -6,6 +6,7 @@ import type { Activity } from '../activity/activity'
 import { StreakBanner } from '../activity/StreakBanner'
 import { bigButton, SaveFailed } from './components'
 import { findDay } from './log'
+import { countTicked, type Program } from './program'
 import { describeStatus } from './SheetSection'
 import { useSheetStatus } from './sheetSync'
 import type { Log } from './types'
@@ -15,20 +16,24 @@ const PAGE = 20
 interface HomeScreenProps {
   log: Log
   activity: Activity
+  program: Program | null
   saveFailed: boolean
   onOpenActivity: () => void
+  onOpenProgram: () => void
   onOpenDay: (date: string) => void
   onOpenHistory: () => void
   onOpenData: () => void
 }
 
 export function HomeScreen(props: HomeScreenProps) {
-  const { log, activity, saveFailed, onOpenActivity, onOpenDay, onOpenHistory, onOpenData } = props
+  const { log, activity, program, saveFailed, onOpenActivity, onOpenProgram, onOpenDay } = props
+  const { onOpenHistory, onOpenData } = props
   const [otherDate, setOtherDate] = useState('')
   const [shown, setShown] = useState(PAGE)
   const sheet = useSheetStatus()
   const now = today()
   const names = new Map(log.exercises.map((e) => [e.id, e.name]))
+  const planned = program?.days.flatMap((day) => day.exercises) ?? []
   const canOpenOther = otherDate >= '2000-01-01' && otherDate <= now
 
   return (
@@ -38,6 +43,14 @@ export function HomeScreen(props: HomeScreenProps) {
       {saveFailed && <SaveFailed />}
       <StreakBanner activity={activity} log={log} onOpen={onOpenActivity} />
 
+      {program && (
+        <button type="button" onClick={onOpenProgram} className="rounded-3xl bg-surface p-5 text-left">
+          <span className="block text-xl font-bold wrap-break-word">{program.title}</span>
+          <span className="mt-1 block text-base text-muted">
+            {countTicked(program, planned)} of {planned.length} done this week
+          </span>
+        </button>
+      )}
       <button
         type="button"
         onClick={() => onOpenDay(now)}
