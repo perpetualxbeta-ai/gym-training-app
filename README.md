@@ -95,8 +95,8 @@ so it shows each time you log it, while remarks belong to one day. Add it while 
 run, and links become buttons. It is in the backup file, but isn't copied to a connected Google Sheet.
 
 **Weekly program** is a list of exercises for each weekday to tick off, brought in as a file with **Import, sync**.
-A tick logs the planned sets today at the weight used last time, or nothing more if the exercise is already in
-today's log. Taking the tick off removes what it logged, except sets changed since. Ticks start again each Monday.
+A tick logs the planned sets today, or nothing more if the exercise is already in
+today's log. It uses the program's weight at first, then the weight used last time. Taking the tick off removes what it logged, except sets changed since. Ticks start again each Monday.
 The format is in `src/features/log/program.ts`. Keep your own program out of this public repo.
 
 **Delete this workout** removes everything logged that day, also from a connected Google Sheet.

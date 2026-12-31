@@ -10,11 +10,12 @@ import {
   parseSet,
   sameName,
   saveExercise,
+  UNITS,
   updateEntry,
   withGuidance,
 } from './log'
 import { newId } from '../../lib/id'
-import type { Exercise, Log, LoggedSet } from './types'
+import type { Exercise, Log, LoggedSet, Unit } from './types'
 
 export const PROGRAM_KEY = 'gym.program.v1'
 
@@ -23,13 +24,19 @@ export interface PlannedExercise {
   id: string
   name: string
   group: string
+  /** The part of the day it belongs to, such as "Warm-up". Shown as a heading if not empty. */
+  section: string
   /** The amount in the program's own words, such as "3 × 8-12". */
   target: string
+  /** What a tick logs. With no weight, reps or seconds, it logs the target as a remark. */
   sets: number
-  /** What a tick logs for each set. With neither, a tick logs the target as a remark. */
   reps: number
   seconds: number
-  isBodyweight: boolean
+  /** 0 if the program doesn't give one. */
+  weight: number
+  unit: Unit
+  /** A myo-rep block: a long first set, whose reps aren't planned, then `sets` short ones. */
+  isMyo: boolean
   guidance: string
 }
 
@@ -50,6 +57,8 @@ export interface Tick {
 
 export interface Program {
   title: string
+  /** The day it was imported. Weights used from then on replace the program's own. */
+  startedOn: string
   days: ProgramDay[]
   /** The latest tick of each planned exercise, by its id. One from an earlier week no longer counts. */
   ticks: Record<string, Tick>
@@ -79,10 +88,14 @@ export const findPlanned = (log: Log, planned: PlannedExercise) =>
 
 /* Changing. Each returns new values. */
 
-/** The log with the exercise in it, which it may not have yet. */
+/** The log with the exercise and its guidance in it, which it may not have yet. */
 export function withPlanned(log: Log, planned: PlannedExercise): { log: Log; exercise: Exercise } {
   const existing = findPlanned(log, planned)
-  if (existing) return { log, exercise: existing }
+  if (existing) {
+    if (existing.guidance || !planned.guidance) return { log, exercise: existing }
+    const guided = withGuidance(existing, planned.guidance)
+    return { log: saveExercise(log, guided), exercise: guided }
+  }
   const exercise = withGuidance(
     { id: newId(), name: planned.name, group: planned.group },
     planned.guidance,
@@ -90,21 +103,29 @@ export function withPlanned(log: Log, planned: PlannedExercise): { log: Log; exe
   return { log: saveExercise(log, exercise), exercise }
 }
 
-/** The planned sets, at the weight used last time. */
-function plannedSets(log: Log, exerciseId: string, planned: PlannedExercise): LoggedSet[] {
-  const { reps, seconds, sets, isBodyweight } = planned
-  if (reps === 0 && seconds === 0) return []
-  const last = historyOf(log, exerciseId).find(({ entry }) => entry.sets.length > 0)?.entry.sets[0]
-  return makeSets(
-    {
-      weight: last?.weight ?? 0,
-      unit: last?.unit ?? (isBodyweight ? 'bodyweight' : 'kg'),
-      reps,
-      ...(reps === 0 && { seconds }),
-      kind: 'normal',
-    },
-    sets,
-  )
+/**
+ * The planned sets, at the weight used last time. Until the exercise has been logged since the
+ * program started, the program's weight is used, which can be lower than what was lifted before.
+ */
+function plannedSets(
+  log: Log,
+  exerciseId: string,
+  planned: PlannedExercise,
+  startedOn: string,
+): LoggedSet[] {
+  const { reps, seconds, sets, isMyo } = planned
+  const last = historyOf(log, exerciseId).find(
+    ({ day, entry }) => entry.sets.length > 0 && (planned.weight === 0 || day.date >= startedOn),
+  )?.entry.sets[0]
+  const { weight, unit } = last ?? planned
+  // A set needs something to show for it.
+  if (weight === 0 && reps === 0 && seconds === 0) return []
+  const amount = { weight, unit, reps, ...(reps === 0 && seconds > 0 && { seconds }) }
+  if (!isMyo) return makeSets({ ...amount, kind: 'normal' }, sets)
+  return [
+    ...(weight > 0 ? makeSets({ weight, unit, reps: 0, kind: 'ignition' }, 1) : []),
+    ...(reps > 0 ? makeSets({ ...amount, kind: 'effective' }, sets) : []),
+  ]
 }
 
 /** Ticks an exercise and logs it today, unless it was already logged today by hand. */
@@ -112,7 +133,7 @@ export function tick(log: Log, program: Program, planned: PlannedExercise) {
   const date = today()
   const { log: known, exercise } = withPlanned(log, planned)
   const isLogged = findEntry(known, date, exercise.id) !== undefined
-  const sets = isLogged ? [] : plannedSets(known, exercise.id, planned)
+  const sets = isLogged ? [] : plannedSets(known, exercise.id, planned, program.startedOn)
   const note = isLogged || sets.length > 0 ? '' : planned.target || 'Done'
   return {
     log: isLogged ? known : updateEntry(known, date, exercise.id, (e) => ({ ...e, sets, note })),
@@ -149,6 +170,11 @@ const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slic
 const whole = (v: unknown, { min, max }: { min: number; max: number }) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(max, Math.max(min, v))) : min
 
+const isDate = (v: unknown): v is string =>
+  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v))
+const weightOf = (v: unknown) =>
+  typeof v === 'number' && v >= LIMITS.weight.min && v <= LIMITS.weight.max ? v : 0
+
 /** Null if there is no program in it. */
 export function parseProgram(raw: unknown): Program | null {
   if (!isObject(raw)) return null
@@ -167,11 +193,14 @@ export function parseProgram(raw: unknown): Program | null {
           id,
           name,
           group: text(item.group, MAX_NAME) || 'Other',
+          section: text(item.section, MAX_NAME),
           target: text(item.target, MAX_NAME),
           sets: whole(item.sets, LIMITS.sets),
           reps: whole(item.reps, LIMITS.reps),
           seconds: whole(item.seconds, LIMITS.seconds),
-          isBodyweight: item.isBodyweight === true,
+          weight: weightOf(item.weight),
+          unit: UNITS.find((u) => u.id === item.unit)?.id ?? 'kg',
+          isMyo: item.isMyo === true,
           guidance: text(item.guidance, MAX_GUIDANCE),
         },
       ]
@@ -190,14 +219,15 @@ export function parseProgram(raw: unknown): Program | null {
   const ticks = Object.entries(isObject(raw.ticks) ? raw.ticks : {}).flatMap(
     ([id, item]): [string, Tick][] => {
       if (!ids.has(id) || !isObject(item)) return []
-      const date = text(item.date, 10)
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date))) return []
+      const { date } = item
+      if (!isDate(date)) return []
       const sets = list(item.sets, LIMITS.sets.max).flatMap(parseSet)
       return [[id, { date, sets, note: text(item.note, MAX_NAME) }]]
     },
   )
   return {
     title: text(raw.title, MAX_NAME) || 'Weekly program',
+    startedOn: isDate(raw.startedOn) ? raw.startedOn : today(),
     days: days.sort((a, b) => a.weekday - b.weekday),
     ticks: Object.fromEntries(ticks),
   }

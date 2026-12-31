@@ -24,6 +24,8 @@ interface DataScreenProps {
   onSheetConnected: (fromSheet: Log) => boolean
 }
 
+const isEmptyLog = (log: Log) => log.exercises.length === 0 && log.days.length === 0
+
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export function DataScreen(props: DataScreenProps) {
@@ -44,9 +46,11 @@ export function DataScreen(props: DataScreenProps) {
     if (!onImport(next)) return
     const nextActivity = found.activity && mergeActivity(activity, found.activity)
     if (nextActivity && !onImportActivity(nextActivity)) return
-    // Ticks stay on exercises that the new program still has.
+    // Ticks stay on exercises that the new program still has. A corrected copy keeps its start.
     const nextProgram = found.program && {
       ...found.program,
+      startedOn:
+        program?.title === found.program.title ? program.startedOn : found.program.startedOn,
       ticks: { ...found.program.ticks, ...program?.ticks },
     }
     if (nextProgram && !onImportProgram(nextProgram)) return
@@ -110,13 +114,17 @@ export function DataScreen(props: DataScreenProps) {
         {found && (
           <>
             <p className="rounded-2xl bg-surface p-4 text-lg">
-              Found {plural(found.log.exercises.length, 'exercise')} and {plural(found.log.days.length, 'day')}
-              {found.log.days.length > 0 &&
-                `, from ${formatDate(found.log.days.at(-1)!.date)} to ${formatDate(found.log.days[0].date)}`}
-              {found.activity &&
-                found.activity.sessions.length > 0 &&
-                `, and ${plural(found.activity.sessions.length, 'timer session')}`}
-              .
+              {!(isEmptyLog(found.log) && found.program) && (
+                <>
+                  Found {plural(found.log.exercises.length, 'exercise')} and {plural(found.log.days.length, 'day')}
+                  {found.log.days.length > 0 &&
+                    `, from ${formatDate(found.log.days.at(-1)!.date)} to ${formatDate(found.log.days[0].date)}`}
+                  {found.activity &&
+                    found.activity.sessions.length > 0 &&
+                    `, and ${plural(found.activity.sessions.length, 'timer session')}`}
+                  .
+                </>
+              )}
               {found.program &&
                 ` The weekly program “${found.program.title}” has ${plural(found.program.days.length, 'day')}.`}
               {found.program && program && ` It replaces “${program.title}”.`}
