@@ -5,25 +5,32 @@ import { mergeActivity, type Activity } from '../activity/activity'
 import { bigButton, SaveFailed, ScreenFrame } from './components'
 import { readImport } from './importSheet'
 import { mergeLog } from './log'
+import type { Program } from './program'
 import { SheetSection } from './SheetSection'
 import type { Log } from './types'
 
 interface DataScreenProps {
   log: Log
   activity: Activity
+  program: Program | null
   saveFailed: boolean
   onBack: () => void
   /** Returns false if the device refused to save. */
   onImport: (log: Log) => boolean
   /** Returns false if the device refused to save. */
   onImportActivity: (activity: Activity) => boolean
+  /** Returns false if the device refused to save. */
+  onImportProgram: (program: Program) => boolean
   onSheetConnected: (fromSheet: Log) => boolean
 }
+
+const isEmptyLog = (log: Log) => log.exercises.length === 0 && log.days.length === 0
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export function DataScreen(props: DataScreenProps) {
-  const { log, activity, saveFailed, onBack, onImport, onImportActivity, onSheetConnected } = props
+  const { log, activity, program, saveFailed, onBack, onImport, onImportActivity } = props
+  const { onImportProgram, onSheetConnected } = props
   const [source, setSource] = useState('')
   const [done, setDone] = useState('')
   const found = useMemo(() => (source.trim() ? readImport(source) : null), [source])
@@ -39,17 +46,26 @@ export function DataScreen(props: DataScreenProps) {
     if (!onImport(next)) return
     const nextActivity = found.activity && mergeActivity(activity, found.activity)
     if (nextActivity && !onImportActivity(nextActivity)) return
+    // Ticks stay on exercises that the new program still has. A corrected copy keeps its start.
+    const nextProgram = found.program && {
+      ...found.program,
+      startedOn:
+        program?.title === found.program.title ? program.startedOn : found.program.startedOn,
+      ticks: { ...found.program.ticks, ...program?.ticks },
+    }
+    if (nextProgram && !onImportProgram(nextProgram)) return
     const timers = (nextActivity ?? activity).sessions.length - activity.sessions.length
     setSource('')
     setDone(
       `Added ${plural(added, 'record')}${timers > 0 ? ` and ${plural(timers, 'timer session')}` : ''}.` +
+        (nextProgram ? ` Your weekly program is now “${nextProgram.title}”.` : '') +
         (guided > 0 ? ` Added guidance to ${plural(guided, 'exercise')}.` : '') +
         (skipped > 0 ? ` Left out ${skipped} already in your log.` : ''),
     )
   }
 
   const download = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ ...log, activity })], { type: 'application/json' }))
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ ...log, activity, program })], { type: 'application/json' }))
     const link = document.createElement('a')
     link.href = url
     link.download = `workout-log-${today()}.json`
@@ -98,13 +114,20 @@ export function DataScreen(props: DataScreenProps) {
         {found && (
           <>
             <p className="rounded-2xl bg-surface p-4 text-lg">
-              Found {plural(found.log.exercises.length, 'exercise')} and {plural(found.log.days.length, 'day')}
-              {found.log.days.length > 0 &&
-                `, from ${formatDate(found.log.days.at(-1)!.date)} to ${formatDate(found.log.days[0].date)}`}
-              {found.activity &&
-                found.activity.sessions.length > 0 &&
-                `, and ${plural(found.activity.sessions.length, 'timer session')}`}
-              .
+              {!(isEmptyLog(found.log) && found.program) && (
+                <>
+                  Found {plural(found.log.exercises.length, 'exercise')} and {plural(found.log.days.length, 'day')}
+                  {found.log.days.length > 0 &&
+                    `, from ${formatDate(found.log.days.at(-1)!.date)} to ${formatDate(found.log.days[0].date)}`}
+                  {found.activity &&
+                    found.activity.sessions.length > 0 &&
+                    `, and ${plural(found.activity.sessions.length, 'timer session')}`}
+                  .
+                </>
+              )}
+              {found.program &&
+                ` The weekly program “${found.program.title}” has ${plural(found.program.days.length, 'day')}.`}
+              {found.program && program && ` It replaces “${program.title}”.`}
             </p>
             {found.undated.length > 0 && (
               <p role="alert" className="text-lg text-danger">
@@ -127,12 +150,12 @@ export function DataScreen(props: DataScreenProps) {
       <section className="mt-4 grid grid-cols-1 gap-3">
         <h2 className="text-xl font-bold">Back up</h2>
         <p className="text-lg text-muted">
-          Clearing Chrome’s site data erases the log and your timer activity on this phone, so save a copy now and then. Import the file to
+          Clearing Chrome’s site data erases the log, your timer activity and weekly program on this phone, so save a copy now and then. Import the file to
           restore them. Your saved timers aren’t included.
         </p>
         <button
           type="button"
-          disabled={log.exercises.length === 0 && log.days.length === 0 && activity.sessions.length === 0}
+          disabled={log.exercises.length === 0 && log.days.length === 0 && activity.sessions.length === 0 && !program}
           onClick={download}
           className={`${bigButton} bg-raised`}
         >

@@ -94,6 +94,11 @@ so it shows each time you log it, while remarks belong to one day. Add it while 
 **Exercises > (exercise) > Edit**. Cues numbered #1, #2 and so on get a line each, even if typed in one
 run, and links become buttons. It is in the backup file, but isn't copied to a connected Google Sheet.
 
+**Weekly program** is a list of exercises for each weekday to tick off, brought in as a file with **Import, sync**.
+A tick logs the planned sets today, or nothing more if the exercise is already in
+today's log. It uses the program's weight at first, then the weight used last time. Taking the tick off removes what it logged, except sets changed since. Ticks start again each Monday.
+The format is in `src/features/log/program.ts`. Keep your own program out of this public repo.
+
 **Delete this workout** removes everything logged that day, also from a connected Google Sheet.
 
 **Import, sync** reads a spreadsheet with one exercise per row and one date per column (paste
@@ -136,6 +141,7 @@ day, the last one to sync wins.
 - `src/features/log/`: the workout log.
   - `log.ts` holds all reading and changing of the log, with no React or browser APIs.
   - `guidanceLines.ts` splits an exercise's guidance into lines and links.
+  - `program.ts` holds the weekly program and what a tick logs.
   - `importSheet.ts` turns a spreadsheet into a log.
   - `sheetSync.ts` copies changed days to a Google Sheet, and `sheetRows.ts` makes its rows.
   - `useScreens.ts` keeps its screens in step with Android's back button.

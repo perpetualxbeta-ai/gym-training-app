@@ -17,6 +17,8 @@ import {
   withGuidance,
 } from './log'
 import { PickScreen } from './PickScreen'
+import { parseProgram, PROGRAM_KEY, tick, tickOf, untick, withPlanned } from './program'
+import { ProgramScreen } from './ProgramScreen'
 import { changedDates } from './sheetRows'
 import { LOG_KEY, markChanged } from './sheetSync'
 import type { Log } from './types'
@@ -31,6 +33,7 @@ interface WorkoutLogFeatureProps {
 export function WorkoutLogFeature({ openDate, onOpenActivity }: WorkoutLogFeatureProps) {
   const [log, saveLog] = useStoredState(LOG_KEY, parseLog)
   const [activity, saveActivity] = useStoredState(ACTIVITY_KEY, parseActivity)
+  const [program, saveProgram] = useStoredState(PROGRAM_KEY, parseProgram)
   const [saveFailed, setSaveFailed] = useState(false)
   // For answers from the sheet, which can arrive after more has been logged.
   const latest = useRef(log)
@@ -149,6 +152,27 @@ export function WorkoutLogFeature({ openDate, onOpenActivity }: WorkoutLogFeatur
           )
         )
       }
+      case 'program':
+        return (
+          program && (
+            <ProgramScreen
+              log={log}
+              program={program}
+              saveFailed={saveFailed}
+              onBack={back}
+              onToggle={(planned) => {
+                const change = tickOf(program, planned.id) ? untick : tick
+                const next = change(log, program, planned)
+                if (store(next.log)) setSaveFailed(!saveProgram(next.program))
+              }}
+              onOpenExercise={(planned, date) => {
+                const { log: known, exercise } = withPlanned(log, planned)
+                if (known !== log) store(known)
+                open({ name: 'exercise', date, exerciseId: exercise.id })
+              }}
+            />
+          )
+        )
       case 'data':
         return (
           <DataScreen
@@ -156,7 +180,13 @@ export function WorkoutLogFeature({ openDate, onOpenActivity }: WorkoutLogFeatur
             saveFailed={saveFailed}
             onBack={back}
             activity={activity}
+            program={program}
             onImport={store}
+            onImportProgram={(next) => {
+              const saved = saveProgram(next)
+              setSaveFailed(!saved)
+              return saved
+            }}
             onImportActivity={(next) => {
               const saved = saveActivity(next)
               setSaveFailed(!saved)
@@ -174,8 +204,10 @@ export function WorkoutLogFeature({ openDate, onOpenActivity }: WorkoutLogFeatur
         <HomeScreen
           log={log}
           activity={activity}
+          program={program}
           saveFailed={saveFailed}
           onOpenActivity={onOpenActivity}
+          onOpenProgram={() => open({ name: 'program' })}
           onOpenDay={(date) => open({ name: 'day', date })}
           onOpenHistory={() => open({ name: 'pick' })}
           onOpenData={() => open({ name: 'data' })}

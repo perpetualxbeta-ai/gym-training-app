@@ -242,7 +242,7 @@ const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, ma
 const number = (v: unknown, { min, max }: { min: number; max: number }) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : 0
 
-function parseSet(raw: Loose): LoggedSet[] {
+export function parseSet(raw: Loose): LoggedSet[] {
   const weight = number(raw.weight, LIMITS.weight)
   const reps = Math.round(number(raw.reps, LIMITS.reps))
   const seconds = reps === 0 ? Math.round(number(raw.seconds, LIMITS.seconds)) : 0

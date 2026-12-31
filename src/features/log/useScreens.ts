@@ -7,6 +7,7 @@ export type Screen =
   | { name: 'edit'; date?: string; exerciseId?: string; suggestedName?: string }
   | { name: 'exercise'; date: string; exerciseId: string }
   | { name: 'history'; exerciseId: string }
+  | { name: 'program' }
   | { name: 'data' }
 
 const depthOf = (state: unknown) => (state as { logDepth?: number } | null)?.logDepth ?? 0
