@@ -1,19 +1,41 @@
-import { useState } from 'react'
-import { formatDate } from '../../lib/date'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { Icon } from '../../components/Icon'
+import { formatDate, formatShortDate } from '../../lib/date'
 import type { DayRecord } from './activity'
 import { describePain, MAX_SCORE } from './pain'
 import { describeRating, EFFORTS } from './rating'
 
+/** Column widths in pixels, the height of each chart in rem, and how many columns share one date. */
+const ZOOMS = [
+  { width: 24, height: 5, every: 2 },
+  { width: 48, height: 5, every: 1 },
+  { width: 72, height: 9, every: 1 },
+]
+
 /**
- * Effort above and pain below, one column per rated day, oldest first. Tapping a column spells out
+ * Effort above and pain below, one column per rated day, oldest first. Days without
+ * a rating are left out, so each column has its date. It scrolls sideways and zooms. Tapping a column spells out
  * that day. Each has its own scale, so they are two charts and not one with two axes.
  */
 export function RatingChart({ days }: { days: DayRecord[] }) {
   const [picked, setPicked] = useState<string | null>(null)
   const current = days.find((day) => day.date === picked) ?? days[days.length - 1]
 
+  const [zoom, setZoom] = useState(1)
+  const { width, height, every } = ZOOMS[zoom]
+  const gridTemplateRows = `${height}rem ${height}rem 1.25rem`
+  const scroller = useRef<HTMLDivElement>(null)
+  const selected = useRef<HTMLButtonElement>(null)
+
+  // Starts at the newest day, and keeps the chosen day in view when zooming.
+  useLayoutEffect(() => {
+    const box = scroller.current
+    const column = selected.current
+    if (box && column) box.scrollLeft = column.offsetLeft - (box.clientWidth - column.offsetWidth) / 2
+  }, [zoom])
+
   return (
-    <div className="grid gap-3 rounded-3xl bg-surface p-4">
+    <div className="grid grid-cols-1 gap-3 rounded-3xl bg-surface p-4">
       <p aria-live="polite" className="text-lg leading-snug">
         <span className="block text-base text-muted">{formatDate(current.date)}</span>
         <span className="block font-bold">{describeRating(current.rating)}</span>
@@ -27,32 +49,64 @@ export function RatingChart({ days }: { days: DayRecord[] }) {
         )}
       </p>
       <div className="flex gap-3">
-        <div aria-hidden="true" className="grid grid-rows-[5rem_3rem] gap-3 text-sm text-muted">
+        <div aria-hidden="true" style={{ gridTemplateRows }} className="grid gap-3 text-sm text-muted">
           <span className="self-end">Effort</span>
           <span className="self-end">Pain</span>
         </div>
-        <div className="flex flex-1 gap-0.5">
-          {days.map((day) => (
+        <div ref={scroller} className="relative flex min-w-0 flex-1 gap-0.5 overflow-x-auto overscroll-x-contain">
+          {days.map((day, i) => (
             <button
               key={day.date}
+              ref={day === current ? selected : undefined}
               type="button"
               aria-label={`${formatDate(day.date)}. ${describeRating(day.rating)}`}
               aria-pressed={day === current}
               onClick={() => setPicked(day.date)}
               onPointerEnter={(e) => e.pointerType === 'mouse' && setPicked(day.date)}
-              className="grid max-w-10 min-w-0 flex-1 grid-rows-[5rem_3rem] gap-3 rounded-lg px-0.5 aria-pressed:bg-raised"
+              style={{ width, gridTemplateRows }}
+              className="grid shrink-0 grid-cols-1 gap-3 rounded-lg px-0.5 aria-pressed:bg-raised focus-visible:-outline-offset-3"
             >
               <Bar value={day.rating.effort} top={EFFORTS.length} className="bg-work" />
               <Bar value={day.painScore} top={MAX_SCORE} className="bg-streak" />
+              <span className="flex justify-end text-xs whitespace-nowrap text-muted">
+                {(days.length - 1 - i) % every === 0 && formatShortDate(day.date)}
+              </span>
             </button>
           ))}
         </div>
       </div>
+      <div className="grid grid-cols-2 gap-3">
+        <ZoomButton label="Zoom out" icon="minus" disabled={zoom === 0} onClick={() => setZoom(zoom - 1)} />
+        <ZoomButton label="Zoom in" icon="plus" disabled={zoom === ZOOMS.length - 1} onClick={() => setZoom(zoom + 1)} />
+      </div>
+      <p className="text-base text-muted">
+        Only days with a rating or a pain entry are shown. Swipe sideways for older ones.
+      </p>
       <p className="text-base text-muted">
         The highest of each day: effort up to “all out”, pain up to 10. A mild, moderate or severe workout
         rating is drawn as 2, 5 or 8.5. Tap a day to read it.
       </p>
     </div>
+  )
+}
+
+interface ZoomButtonProps {
+  label: string
+  icon: 'plus' | 'minus'
+  disabled: boolean
+  onClick: () => void
+}
+
+function ZoomButton({ label, icon, disabled, onClick }: ZoomButtonProps) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className="flex h-14 items-center justify-center gap-2 rounded-xl bg-raised text-base font-bold disabled:opacity-35"
+    >
+      <Icon name={icon} /> {label}
+    </button>
   )
 }
 

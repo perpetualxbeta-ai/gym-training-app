@@ -26,6 +26,12 @@ export function formatDate(iso: string): string {
   })
 }
 
+/** Such as "20 Dec". */
+export function formatShortDate(iso: string): string {
+  const [year, month, day] = iso.split('-').map(Number)
+  return new Date(year, month - 1, day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+}
+
 // Counted in UTC, where every day has 24 hours, so clock changes can't skip or repeat a day.
 const DAY_MS = 86_400_000
 const toUtc = (iso: string) => Date.parse(`${iso}T00:00:00Z`)

@@ -31,7 +31,6 @@ import { RatingChart } from './RatingChart'
 import { SessionDialog } from './SessionDialog'
 
 const PAGE = 10
-const CHART_DAYS = 14
 const GOALS = Array.from({ length: 7 }, (_, i) => ({ id: String(i + 1), label: String(i + 1) }))
 
 /** Streaks, badges and history, from both the timer and the workout log. */
@@ -49,7 +48,7 @@ export function ActivityFeature({ onOpenDay }: { onOpenDay: (date: string) => vo
   const streaks = useMemo(() => getStreaks(activity, log), [activity, log, now])
   const badges = useMemo(() => getBadges(activity, log), [activity, log, now])
   const days = useMemo(() => getDays(activity, log, pain), [activity, log, pain, now])
-  const rated = days.filter(isRated).slice(0, CHART_DAYS).reverse()
+  const rated = days.filter(isRated).reverse()
   const open = activity.sessions.find((s) => s.id === openId)
 
   const store = (next: Activity) => setSaveFailed(!saveActivity(next))
