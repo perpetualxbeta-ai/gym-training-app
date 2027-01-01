@@ -1,6 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react'
 import { ActivityFeature } from './features/activity/ActivityFeature'
 import { WorkoutLogFeature } from './features/log/WorkoutLogFeature'
+import { PainFeature } from './features/pain/PainFeature'
 import { TimerFeature } from './features/timer/TimerFeature'
 import { useStoredState } from './lib/storage'
 
@@ -25,6 +26,7 @@ interface Tab {
 const TABS: Tab[] = [
   { id: 'timer', label: 'Timer', Component: TimerFeature },
   { id: 'log', label: 'Log', Component: WorkoutLogFeature },
+  { id: 'pain', label: 'Pain', Component: PainFeature },
   { id: 'activity', label: 'Activity', Component: ActivityFeature },
 ]
 
