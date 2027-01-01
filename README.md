@@ -79,6 +79,17 @@ timers and logged exercises:
 Timer sessions and goals are in `localStorage`, and in the log's backup file. The Google Sheet gets the
 ratings of logged exercises, in its Sets column, but not timer sessions.
 
+### Pain and soreness
+
+**Log pain or soreness**, under **Effort and pain**, works on any day, also without a workout: where it is, a score
+from 0 to 10, the date, the time of day and a note. Scores use the same levels as workout ratings: 1-3 is mild, 4-6
+moderate and 7-10 severe. An entry also shows what you did the day before, as soreness often comes a day late. Tap it
+in the history to change or delete it.
+
+Entries are in that phone's `localStorage` and in the log's backup file. They don't count towards streaks and aren't
+copied to a connected Google Sheet. **Import, sync** in the Log tab also reads a file with only these entries; the
+format is in `src/features/activity/pain.ts`, as a list named `pain`.
+
 ## Workout log
 
 The Log tab records exercises by day: weight, reps, sets, type of set and remarks. Each set is
@@ -138,6 +149,7 @@ day, the last one to sync wins.
 - `src/features/activity/`: streaks, badges and ratings.
   - `activity.ts` holds timer sessions and works out streaks and badges, with no React.
   - `rating.ts` holds the effort and pain scales, which the log uses too.
+  - `pain.ts` holds pain entries and how their scores match the pain levels.
 - `src/features/log/`: the workout log.
   - `log.ts` holds all reading and changing of the log, with no React or browser APIs.
   - `guidanceLines.ts` splits an exercise's guidance into lines and links.

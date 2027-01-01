@@ -18,12 +18,14 @@ import {
   removeSession,
   setGoal,
   type Activity,
-  type ActiveDay,
+  type DayRecord,
   type Badge,
   type Session,
   type Streaks,
 } from './activity'
 import { ActivityGrid } from './ActivityGrid'
+import { areasOf, describePain, PAIN_KEY, parsePain, removePain, savePain, type PainEntry } from './pain'
+import { PainDialog } from './PainDialog'
 import { describeRating } from './rating'
 import { RatingChart } from './RatingChart'
 import { SessionDialog } from './SessionDialog'
@@ -36,6 +38,8 @@ const GOALS = Array.from({ length: 7 }, (_, i) => ({ id: String(i + 1), label: S
 export function ActivityFeature({ onOpenDay }: { onOpenDay: (date: string) => void }) {
   const [activity, saveActivity] = useStoredState(ACTIVITY_KEY, parseActivity)
   const [log] = useStoredState(LOG_KEY, parseLog)
+  const [pain, storePain] = useStoredState(PAIN_KEY, parsePain)
+  const [openPain, setOpenPain] = useState<PainEntry | 'new' | null>(null)
   const [saveFailed, setSaveFailed] = useState(false)
   const [shown, setShown] = useState(PAGE)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -44,11 +48,15 @@ export function ActivityFeature({ onOpenDay }: { onOpenDay: (date: string) => vo
   // `now` is listed so that an app left open overnight moves on to the new day.
   const streaks = useMemo(() => getStreaks(activity, log), [activity, log, now])
   const badges = useMemo(() => getBadges(activity, log), [activity, log, now])
-  const days = useMemo(() => getDays(activity, log), [activity, log, now])
+  const days = useMemo(() => getDays(activity, log, pain), [activity, log, pain, now])
   const rated = days.filter(isRated).slice(0, CHART_DAYS).reverse()
   const open = activity.sessions.find((s) => s.id === openId)
 
   const store = (next: Activity) => setSaveFailed(!saveActivity(next))
+  const changePain = (next: PainEntry[]) => {
+    setSaveFailed(!storePain(next))
+    setOpenPain(null)
+  }
 
   return (
     <main className="safe-top mx-auto flex min-h-dvh max-w-xl flex-col gap-4 px-4 pb-6">
@@ -76,9 +84,20 @@ export function ActivityFeature({ onOpenDay }: { onOpenDay: (date: string) => vo
         <RatingChart days={rated} />
       ) : (
         <p className="text-lg text-muted">
-          Rate how a timer or an exercise felt, and it shows up here.
+          Rate how a timer or an exercise felt, or log pain on any day, and it shows up here.
         </p>
       )}
+      <button
+        type="button"
+        onClick={() => setOpenPain('new')}
+        className="flex h-16 shrink-0 items-center justify-center gap-3 rounded-2xl bg-work text-lg font-bold"
+      >
+        <Icon name="plus" /> Log pain or soreness
+      </button>
+      <p className="text-base text-muted">
+        For any day, also rest days. It doesn’t count towards your streak and isn’t copied to a Google
+        Sheet.
+      </p>
 
       <h2 className="mt-4 text-xl font-bold">Badges</h2>
       <ul className="grid grid-cols-2 gap-3">
@@ -94,7 +113,7 @@ export function ActivityFeature({ onOpenDay }: { onOpenDay: (date: string) => vo
         </p>
       )}
       {days.slice(0, shown).map((day) => (
-        <DayCard key={day.date} day={day} onOpen={setOpenId} onOpenLog={() => onOpenDay(day.date)} />
+        <DayCard key={day.date} day={day} onOpen={setOpenId} onOpenPain={setOpenPain} onOpenLog={() => onOpenDay(day.date)} />
       ))}
       {days.length > shown && (
         <button
@@ -115,6 +134,15 @@ export function ActivityFeature({ onOpenDay }: { onOpenDay: (date: string) => vo
             setOpenId(null)
           }}
           onClose={() => setOpenId(null)}
+        />
+      )}
+      {openPain && (
+        <PainDialog
+          entry={openPain === 'new' ? null : openPain}
+          areas={areasOf(pain)}
+          onSave={(entry) => changePain(savePain(pain, entry))}
+          onDelete={(id) => changePain(removePain(pain, id))}
+          onClose={() => setOpenPain(null)}
         />
       )}
     </main>
@@ -224,12 +252,13 @@ function BadgeCard({ badge }: { badge: Badge }) {
 }
 
 interface DayCardProps {
-  day: ActiveDay
+  day: DayRecord
   onOpen: (sessionId: string) => void
+  onOpenPain: (entry: PainEntry) => void
   onOpenLog: () => void
 }
 
-function DayCard({ day, onOpen, onOpenLog }: DayCardProps) {
+function DayCard({ day, onOpen, onOpenPain, onOpenLog }: DayCardProps) {
   return (
     <section className="overflow-hidden rounded-3xl bg-surface">
       <h3 className="px-5 pt-4 text-base text-muted">{formatDate(day.date)}</h3>
@@ -249,6 +278,25 @@ function DayCard({ day, onOpen, onOpenLog }: DayCardProps) {
       )}
       {day.sessions.map((session) => (
         <SessionRow key={session.id} session={session} onOpen={() => onOpen(session.id)} />
+      ))}
+      {day.pain.map((entry) => (
+        <button
+          key={entry.id}
+          type="button"
+          onClick={() => onOpenPain(entry)}
+          className="flex w-full items-center gap-3 px-5 pt-1 pb-4 text-left focus-visible:-outline-offset-4"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block text-lg font-bold wrap-break-word">{describePain(entry)}</span>
+            {entry.note && (
+              <span className="block text-base wrap-break-word whitespace-pre-line">{entry.note}</span>
+            )}
+            {day.dayBefore && (
+              <span className="line-clamp-2 text-base text-muted">Day before: {day.dayBefore}</span>
+            )}
+          </span>
+          <Icon name="edit" className="size-5" />
+        </button>
       ))}
     </section>
   )

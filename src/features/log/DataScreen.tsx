@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { formatDate, today } from '../../lib/date'
 import { versionDetail, versionName } from '../../lib/version'
 import { mergeActivity, type Activity } from '../activity/activity'
+import { mergePain, type PainEntry } from '../activity/pain'
 import { bigButton, SaveFailed, ScreenFrame } from './components'
 import { readImport } from './importSheet'
 import { mergeLog } from './log'
@@ -13,6 +14,7 @@ interface DataScreenProps {
   log: Log
   activity: Activity
   program: Program | null
+  pain: PainEntry[]
   saveFailed: boolean
   onBack: () => void
   /** Returns false if the device refused to save. */
@@ -21,6 +23,8 @@ interface DataScreenProps {
   onImportActivity: (activity: Activity) => boolean
   /** Returns false if the device refused to save. */
   onImportProgram: (program: Program) => boolean
+  /** Returns false if the device refused to save. */
+  onImportPain: (pain: PainEntry[]) => boolean
   onSheetConnected: (fromSheet: Log) => boolean
 }
 
@@ -29,8 +33,8 @@ const isEmptyLog = (log: Log) => log.exercises.length === 0 && log.days.length =
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export function DataScreen(props: DataScreenProps) {
-  const { log, activity, program, saveFailed, onBack, onImport, onImportActivity } = props
-  const { onImportProgram, onSheetConnected } = props
+  const { log, activity, program, pain, saveFailed, onBack, onImport, onImportActivity } = props
+  const { onImportProgram, onImportPain, onSheetConnected } = props
   const [source, setSource] = useState('')
   const [done, setDone] = useState('')
   const found = useMemo(() => (source.trim() ? readImport(source) : null), [source])
@@ -54,10 +58,16 @@ export function DataScreen(props: DataScreenProps) {
       ticks: { ...found.program.ticks, ...program?.ticks },
     }
     if (nextProgram && !onImportProgram(nextProgram)) return
+    const nextPain = mergePain(pain, found.pain ?? [])
+    const pains = nextPain.length - pain.length
+    if (pains > 0 && !onImportPain(nextPain)) return
     const timers = (nextActivity ?? activity).sessions.length - activity.sessions.length
     setSource('')
     setDone(
-      `Added ${plural(added, 'record')}${timers > 0 ? ` and ${plural(timers, 'timer session')}` : ''}.` +
+      (isEmptyLog(found.log) && found.pain?.length && timers === 0
+        ? ''
+        : `Added ${plural(added, 'record')}${timers > 0 ? ` and ${plural(timers, 'timer session')}` : ''}. `) +
+        (found.pain?.length ? `Added ${plural(pains, 'pain record')}, shown in the Activity tab.` : '') +
         (nextProgram ? ` Your weekly program is now “${nextProgram.title}”.` : '') +
         (guided > 0 ? ` Added guidance to ${plural(guided, 'exercise')}.` : '') +
         (skipped > 0 ? ` Left out ${skipped} already in your log.` : ''),
@@ -65,7 +75,7 @@ export function DataScreen(props: DataScreenProps) {
   }
 
   const download = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify({ ...log, activity, program })], { type: 'application/json' }))
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ ...log, activity, program, pain })], { type: 'application/json' }))
     const link = document.createElement('a')
     link.href = url
     link.download = `workout-log-${today()}.json`
@@ -114,7 +124,7 @@ export function DataScreen(props: DataScreenProps) {
         {found && (
           <>
             <p className="rounded-2xl bg-surface p-4 text-lg">
-              {!(isEmptyLog(found.log) && found.program) && (
+              {!(isEmptyLog(found.log) && (found.program || found.pain?.length)) && (
                 <>
                   Found {plural(found.log.exercises.length, 'exercise')} and {plural(found.log.days.length, 'day')}
                   {found.log.days.length > 0 &&
@@ -125,6 +135,7 @@ export function DataScreen(props: DataScreenProps) {
                   .
                 </>
               )}
+              {found.pain && found.pain.length > 0 && ` Found ${plural(found.pain.length, 'pain record')}.`}
               {found.program &&
                 ` The weekly program “${found.program.title}” has ${plural(found.program.days.length, 'day')}.`}
               {found.program && program && ` It replaces “${program.title}”.`}
@@ -150,12 +161,12 @@ export function DataScreen(props: DataScreenProps) {
       <section className="mt-4 grid grid-cols-1 gap-3">
         <h2 className="text-xl font-bold">Back up</h2>
         <p className="text-lg text-muted">
-          Clearing Chrome’s site data erases the log, your timer activity and weekly program on this phone, so save a copy now and then. Import the file to
+          Clearing Chrome’s site data erases the log, your timer activity, pain entries and weekly program on this phone, so save a copy now and then. Import the file to
           restore them. Your saved timers aren’t included.
         </p>
         <button
           type="button"
-          disabled={log.exercises.length === 0 && log.days.length === 0 && activity.sessions.length === 0 && !program}
+          disabled={log.exercises.length === 0 && log.days.length === 0 && activity.sessions.length === 0 && pain.length === 0 && !program}
           onClick={download}
           className={`${bigButton} bg-raised`}
         >

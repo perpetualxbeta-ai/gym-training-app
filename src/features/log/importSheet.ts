@@ -1,6 +1,7 @@
 import { toIsoDate } from '../../lib/date'
 import { newId } from '../../lib/id'
 import { parseActivity, type Activity } from '../activity/activity'
+import { parsePain, type PainEntry } from '../activity/pain'
 import { findWeight, makeSets, MAX_NAME, MAX_NOTE, parseLog, sameName } from './log'
 import { parseProgram, type Program } from './program'
 import type { Entry, Log, LoggedSet, SetKind } from './types'
@@ -9,6 +10,8 @@ export interface ImportResult {
   log: Log
   /** Timer sessions and goals, from a backup. */
   activity?: Activity
+  /** Pain and soreness, from a backup or a file of its own. */
+  pain?: PainEntry[]
   /** A weekly program, from its own file or a backup. */
   program?: Program
   /** Columns and rows with records that were left out, because their date couldn't be read. */
@@ -33,8 +36,10 @@ export function readImport(source: string): ImportResult | null {
       const log = parseLog(raw)
       const activity = parseActivity(raw.activity)
       const program = parseProgram(raw.program) ?? undefined
-      const isEmpty = log.exercises.length === 0 && activity.sessions.length === 0 && !program
-      return isEmpty ? null : { log, activity, program, undated: [] }
+      const pain = parsePain(raw.pain)
+      const isEmpty =
+        log.exercises.length === 0 && activity.sessions.length === 0 && pain.length === 0 && !program
+      return isEmpty ? null : { log, activity, program, pain, undated: [] }
     } catch {
       return null
     }

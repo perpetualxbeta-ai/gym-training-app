@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStoredState } from '../../lib/storage'
 import { ACTIVITY_KEY, parseActivity } from '../activity/activity'
+import { PAIN_KEY, parsePain } from '../activity/pain'
 import { DataScreen } from './DataScreen'
 import { DayScreen } from './DayScreen'
 import { EditExerciseScreen } from './EditExerciseScreen'
@@ -33,6 +34,7 @@ interface WorkoutLogFeatureProps {
 export function WorkoutLogFeature({ openDate, onOpenActivity }: WorkoutLogFeatureProps) {
   const [log, saveLog] = useStoredState(LOG_KEY, parseLog)
   const [activity, saveActivity] = useStoredState(ACTIVITY_KEY, parseActivity)
+  const [pain, savePain] = useStoredState(PAIN_KEY, parsePain)
   const [program, saveProgram] = useStoredState(PROGRAM_KEY, parseProgram)
   const [saveFailed, setSaveFailed] = useState(false)
   // For answers from the sheet, which can arrive after more has been logged.
@@ -181,7 +183,13 @@ export function WorkoutLogFeature({ openDate, onOpenActivity }: WorkoutLogFeatur
             onBack={back}
             activity={activity}
             program={program}
+            pain={pain}
             onImport={store}
+            onImportPain={(next) => {
+              const saved = savePain(next)
+              setSaveFailed(!saved)
+              return saved
+            }}
             onImportProgram={(next) => {
               const saved = saveProgram(next)
               setSaveFailed(!saved)
