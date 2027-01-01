@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { formatDate, today } from '../../lib/date'
 import { versionDetail, versionName } from '../../lib/version'
 import { mergeActivity, type Activity } from '../activity/activity'
-import { mergePain, type PainEntry } from '../pain/pain'
+import { mergePain, type PainEntry } from '../activity/pain'
 import { bigButton, SaveFailed, ScreenFrame } from './components'
 import { readImport } from './importSheet'
 import { mergeLog } from './log'
@@ -67,7 +67,7 @@ export function DataScreen(props: DataScreenProps) {
       (isEmptyLog(found.log) && found.pain?.length && timers === 0
         ? ''
         : `Added ${plural(added, 'record')}${timers > 0 ? ` and ${plural(timers, 'timer session')}` : ''}. `) +
-        (found.pain?.length ? `Added ${plural(pains, 'pain record')}, shown in the Pain tab.` : '') +
+        (found.pain?.length ? `Added ${plural(pains, 'pain record')}, shown in the Activity tab.` : '') +
         (nextProgram ? ` Your weekly program is now “${nextProgram.title}”.` : '') +
         (guided > 0 ? ` Added guidance to ${plural(guided, 'exercise')}.` : '') +
         (skipped > 0 ? ` Left out ${skipped} already in your log.` : ''),

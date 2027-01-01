@@ -1,4 +1,4 @@
-import { PAINS } from '../activity/rating'
+import { PAINS } from './rating'
 
 export const PAIN_KEY = 'gym.pain.v1'
 
@@ -41,6 +41,22 @@ export function levelOf(score: number): number {
 export const levelName = (score: number) =>
   PAINS.find((p) => p.value === levelOf(score))?.label ?? ''
 
+/** A workout's rating has no score, so it counts as the middle of its level. */
+const MIDDLES = [0, 2, 5, 8.5]
+
+/** The worst pain of a day from 0 to 10, from its entries and its workout ratings. */
+export function worstScore(entries: PainEntry[], ratedLevel?: number): number | undefined {
+  const scores = entries.map((e) => e.score)
+  if (ratedLevel !== undefined) scores.push(MIDDLES[ratedLevel])
+  return scores.length > 0 ? Math.max(...scores) : undefined
+}
+
+/** Such as "Rotator cuff: 4 out of 10, moderate. Morning". */
+export function describePain({ area, score, time }: PainEntry): string {
+  const when = time && TIMES.find((t) => t.id === time)?.label
+  return [`${area}: ${score} out of 10, ${levelName(score).toLowerCase()}`, when].filter(Boolean).join('. ')
+}
+
 const sameArea = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 
 /** Each area once, the most recently noted first. */
@@ -49,9 +65,6 @@ export function areasOf(entries: PainEntry[]): string[] {
   for (const { area } of entries) if (!areas.some((a) => sameArea(a, area))) areas.push(area)
   return areas
 }
-
-export const inArea = (entries: PainEntry[], area: string) =>
-  entries.filter((e) => sameArea(e.area, area))
 
 /* Changing. Each returns a new list, newest first. */
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStoredState } from '../../lib/storage'
 import { ACTIVITY_KEY, parseActivity } from '../activity/activity'
-import { PAIN_KEY, parsePain } from '../pain/pain'
+import { PAIN_KEY, parsePain } from '../activity/pain'
 import { DataScreen } from './DataScreen'
 import { DayScreen } from './DayScreen'
 import { EditExerciseScreen } from './EditExerciseScreen'

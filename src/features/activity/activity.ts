@@ -1,6 +1,7 @@
 import { addDays, today, weekStart } from '../../lib/date'
 import { newId } from '../../lib/id'
 import type { Log } from '../log/types'
+import { levelOf, worstScore, type PainEntry } from './pain'
 import { hasRating, highest, parseRating, type Rating } from './rating'
 
 export const ACTIVITY_KEY = 'gym.activity.v1'
@@ -196,8 +197,15 @@ export function badgesFrom(activity: Activity, log: Log, sessionId: string): Bad
 
 /* Days, for the list and the chart */
 
-export interface ActiveDay {
+/** A day with a timer, a logged exercise or a pain entry. One with only pain isn't an active day. */
+export interface DayRecord {
   date: string
+  /** Logged by itself, on any day. */
+  pain: PainEntry[]
+  /** What was done the day before, if this day has pain entries. Soreness often comes a day late. */
+  dayBefore: string
+  /** 0 to 10, for the chart. */
+  painScore?: number
   sessions: Session[]
   /** From the workout log. */
   title: string
@@ -209,27 +217,41 @@ export interface ActiveDay {
 }
 
 /** Newest first. */
-export function getDays(activity: Activity, log: Log): ActiveDay[] {
+export function getDays(activity: Activity, log: Log, pain: PainEntry[]): DayRecord[] {
+  const now = today()
   const names = new Map(log.exercises.map((e) => [e.id, e.name]))
   const logged = new Map(log.days.map((day) => [day.date, day]))
-  return [...activeDaysOf(activity, log)]
+  const workoutOn = (date: string) => {
+    const day = logged.get(date)
+    const exercises = day?.entries.flatMap((e) => names.get(e.exerciseId) ?? []) ?? []
+    const timers = activity.sessions.filter((s) => s.date === date).map((s) => s.title || 'Timer')
+    const workout = [day?.title, exercises.join(', ')].filter(Boolean).join(': ')
+    return [exercises.length > 0 ? workout : '', ...timers].filter(Boolean).join(', ')
+  }
+  const painDates = pain.map((e) => e.date).filter((date) => date <= now)
+  return [...new Set([...activeDaysOf(activity, log), ...painDates])]
     .sort((a, b) => b.localeCompare(a))
     .map((date) => {
       const day = logged.get(date)
       const entries = day?.entries ?? []
       const timers = activity.sessions.filter((s) => s.date === date)
+      const pains = pain.filter((e) => e.date === date)
+      const rating = highest([...entries, ...timers])
       return {
         date,
+        pain: pains,
+        dayBefore: pains.length > 0 ? workoutOn(addDays(date, -1)) : '',
+        painScore: worstScore(pains, rating.pain),
         sessions: timers,
         title: day?.title ?? '',
         exercises: entries.flatMap((e) => names.get(e.exerciseId) ?? []),
         logRating: highest(entries),
-        rating: highest([...entries, ...timers]),
+        rating: highest([rating, ...pains.map((e) => ({ pain: levelOf(e.score) }))]),
       }
     })
 }
 
-export const isRated = (day: ActiveDay) => hasRating(day.rating)
+export const isRated = (day: DayRecord) => hasRating(day.rating)
 
 /* Parsing of stored data and backups: never trust it to match the current shape. */
 

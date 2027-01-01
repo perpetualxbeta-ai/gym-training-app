@@ -1,7 +1,7 @@
 import { toIsoDate } from '../../lib/date'
 import { newId } from '../../lib/id'
 import { parseActivity, type Activity } from '../activity/activity'
-import { parsePain, type PainEntry } from '../pain/pain'
+import { parsePain, type PainEntry } from '../activity/pain'
 import { findWeight, makeSets, MAX_NAME, MAX_NOTE, parseLog, sameName } from './log'
 import { parseProgram, type Program } from './program'
 import type { Entry, Log, LoggedSet, SetKind } from './types'
