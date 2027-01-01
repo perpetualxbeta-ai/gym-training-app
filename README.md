@@ -86,8 +86,8 @@ from 0 to 10, the date, the time of day and a note. Scores use the same levels a
 moderate and 7-10 severe. An entry also shows what you did the day before, as soreness often comes a day late. Tap it
 in the history to change or delete it.
 
-The chart has a column for each day with a rating or a pain entry, and leaves other days out. Swipe it sideways for
-older days, and use **Zoom in** and **Zoom out** to change the size of the columns.
+The chart has a column for every day, up to a year back. Days without a rating or a pain entry stay empty, so it
+shows how often there was pain. A recorded 0 is a thin line. Swipe it sideways for older days, and use **Zoom in** and **Zoom out** to change the size of the columns.
 
 Entries are in that phone's `localStorage` and in the log's backup file. They don't count towards streaks and aren't
 copied to a connected Google Sheet. **Import, sync** in the Log tab also reads a file with only these entries; the
