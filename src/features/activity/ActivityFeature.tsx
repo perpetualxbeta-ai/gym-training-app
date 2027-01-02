@@ -31,6 +31,13 @@ import { RatingChart } from './RatingChart'
 import { SessionDialog } from './SessionDialog'
 
 const PAGE = 10
+
+type View = 'activity' | 'pain'
+const VIEWS: { id: View; label: string }[] = [
+  { id: 'activity', label: 'Activity log' },
+  { id: 'pain', label: 'Pain log' },
+]
+
 const GOALS = Array.from({ length: 7 }, (_, i) => ({ id: String(i + 1), label: String(i + 1) }))
 
 /** Streaks, badges and history, from both the timer and the workout log. */
@@ -39,6 +46,7 @@ export function ActivityFeature({ onOpenDay }: { onOpenDay: (date: string) => vo
   const [log] = useStoredState(LOG_KEY, parseLog)
   const [pain, storePain] = useStoredState(PAIN_KEY, parsePain)
   const [openPain, setOpenPain] = useState<PainEntry | 'new' | null>(null)
+  const [view, setView] = useState<View>('activity')
   const [saveFailed, setSaveFailed] = useState(false)
   const [shown, setShown] = useState(PAGE)
   const [openId, setOpenId] = useState<string | null>(null)
@@ -67,74 +75,72 @@ export function ActivityFeature({ onOpenDay }: { onOpenDay: (date: string) => vo
         </p>
       )}
 
-      <StreakCard streaks={streaks} onGoalChange={(goal) => store(setGoal(activity, goal))} />
+      <Choices label="Show" options={VIEWS} value={view} onChange={setView} className="grid-cols-2" />
 
-      <dl className="grid grid-cols-3 gap-3">
-        <Stat label="Days in a row" value={streaks.days} />
-        <Stat label="Best week streak" value={streaks.bestWeeks} />
-        <Stat label="Active days" value={streaks.activeDays.size} />
-      </dl>
-
-      <h2 className="mt-4 text-xl font-bold">Last 12 weeks</h2>
-      <ActivityGrid activeDays={streaks.activeDays} />
-
-      <h2 className="mt-4 text-xl font-bold">Effort and pain</h2>
-      {rated.length > 0 ? (
-        <RatingChart
-          days={rated}
-          renderDay={(date) => {
-            const day = days.find((d) => d.date === date)
-            return day ? (
-              <DayCard day={day} onOpen={setOpenId} onOpenPain={setOpenPain} onOpenLog={() => onOpenDay(date)} />
-            ) : (
-              <section className="rounded-3xl bg-surface px-5 py-4">
-                <h3 className="text-base text-muted">{formatDate(date)}</h3>
-                <p className="text-lg font-bold">Nothing recorded</p>
-              </section>
-            )
-          }}
-        />
+      {view === 'pain' ? (
+        <PainLog days={days} onAdd={() => setOpenPain('new')} onOpen={setOpenPain} />
       ) : (
-        <p className="text-lg text-muted">
-          Rate how a timer or an exercise felt, or log pain on any day, and it shows up here.
-        </p>
-      )}
-      <button
-        type="button"
-        onClick={() => setOpenPain('new')}
-        className="flex h-16 shrink-0 items-center justify-center gap-3 rounded-2xl bg-work text-lg font-bold"
-      >
-        <Icon name="plus" /> Log pain or soreness
-      </button>
-      <p className="text-base text-muted">
-        For any day, also rest days. It doesn’t count towards your streak and isn’t copied to a Google
-        Sheet.
-      </p>
+        <>
+          <StreakCard streaks={streaks} onGoalChange={(goal) => store(setGoal(activity, goal))} />
 
-      <h2 className="mt-4 text-xl font-bold">Badges</h2>
-      <ul className="grid grid-cols-2 gap-3">
-        {badges.map((badge) => (
-          <BadgeCard key={badge.id} badge={badge} />
-        ))}
-      </ul>
+          <dl className="grid grid-cols-3 gap-3">
+            <Stat label="Days in a row" value={streaks.days} />
+            <Stat label="Best week streak" value={streaks.bestWeeks} />
+            <Stat label="Active days" value={streaks.activeDays.size} />
+          </dl>
 
-      <h2 className="mt-4 text-xl font-bold">History</h2>
-      {days.length === 0 && (
-        <p className="text-lg text-muted">
-          Finish a timer or log an exercise, and it’s added here by itself.
-        </p>
-      )}
-      {days.slice(0, shown).map((day) => (
-        <DayCard key={day.date} day={day} onOpen={setOpenId} onOpenPain={setOpenPain} onOpenLog={() => onOpenDay(day.date)} />
-      ))}
-      {days.length > shown && (
-        <button
-          type="button"
-          onClick={() => setShown(shown + PAGE)}
-          className="flex h-16 shrink-0 items-center justify-center rounded-2xl bg-raised text-lg font-bold"
-        >
-          Show older
-        </button>
+          <h2 className="mt-4 text-xl font-bold">Last 12 weeks</h2>
+          <ActivityGrid activeDays={streaks.activeDays} />
+
+          <h2 className="mt-4 text-xl font-bold">Effort and pain</h2>
+          {rated.length > 0 ? (
+            <RatingChart
+              days={rated}
+              renderDay={(date) => {
+                const day = days.find((d) => d.date === date)
+                return day ? (
+                  <DayCard day={day} onOpen={setOpenId} onOpenPain={setOpenPain} onOpenLog={() => onOpenDay(date)} />
+                ) : (
+                  <section className="rounded-3xl bg-surface px-5 py-4">
+                    <h3 className="text-base text-muted">{formatDate(date)}</h3>
+                    <p className="text-lg font-bold">Nothing recorded</p>
+                  </section>
+                )
+              }}
+            />
+          ) : (
+            <p className="text-lg text-muted">
+              Rate how a timer or an exercise felt, or log pain on any day, and it shows up here.
+            </p>
+          )}
+          <LogPainButton onClick={() => setOpenPain('new')} />
+
+          <h2 className="mt-4 text-xl font-bold">Badges</h2>
+          <ul className="grid grid-cols-2 gap-3">
+            {badges.map((badge) => (
+              <BadgeCard key={badge.id} badge={badge} />
+            ))}
+          </ul>
+
+          <h2 className="mt-4 text-xl font-bold">History</h2>
+          {days.length === 0 && (
+            <p className="text-lg text-muted">
+              Finish a timer or log an exercise, and it’s added here by itself.
+            </p>
+          )}
+          {days.slice(0, shown).map((day) => (
+            <DayCard key={day.date} day={day} onOpen={setOpenId} onOpenPain={setOpenPain} onOpenLog={() => onOpenDay(day.date)} />
+          ))}
+          {days.length > shown && (
+            <button
+              type="button"
+              onClick={() => setShown(shown + PAGE)}
+              className="flex h-16 shrink-0 items-center justify-center rounded-2xl bg-raised text-lg font-bold"
+            >
+              Show older
+            </button>
+          )}
+        </>
       )}
 
       {open && (
@@ -292,23 +298,7 @@ function DayCard({ day, onOpen, onOpenPain, onOpenLog }: DayCardProps) {
         <SessionRow key={session.id} session={session} onOpen={() => onOpen(session.id)} />
       ))}
       {day.pain.map((entry) => (
-        <button
-          key={entry.id}
-          type="button"
-          onClick={() => onOpenPain(entry)}
-          className="flex w-full items-center gap-3 px-5 pt-1 pb-4 text-left focus-visible:-outline-offset-4"
-        >
-          <span className="min-w-0 flex-1">
-            <span className="block text-lg font-bold wrap-break-word">{describePain(entry)}</span>
-            {entry.note && (
-              <span className="block text-base wrap-break-word whitespace-pre-line">{entry.note}</span>
-            )}
-            {day.dayBefore && (
-              <span className="line-clamp-2 text-base text-muted">Day before: {day.dayBefore}</span>
-            )}
-          </span>
-          <Icon name="edit" className="size-5" />
-        </button>
+        <PainRow key={entry.id} entry={entry} dayBefore={day.dayBefore} onOpen={() => onOpenPain(entry)} />
       ))}
     </section>
   )
@@ -333,5 +323,94 @@ function SessionRow({ session, onOpen }: { session: Session; onOpen: () => void 
       </span>
       <Icon name="edit" className="size-5" />
     </button>
+  )
+}
+
+interface PainRowProps {
+  entry: PainEntry
+  dayBefore: string
+  onOpen: () => void
+}
+
+function PainRow({ entry, dayBefore, onOpen }: PainRowProps) {
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="flex w-full items-center gap-3 px-5 pt-1 pb-4 text-left focus-visible:-outline-offset-4"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg font-bold wrap-break-word">{describePain(entry)}</span>
+        {entry.note && (
+          <span className="block text-base wrap-break-word whitespace-pre-line">{entry.note}</span>
+        )}
+        {dayBefore && (
+          <span className="line-clamp-2 text-base text-muted">Day before: {dayBefore}</span>
+        )}
+      </span>
+      <Icon name="edit" className="size-5" />
+    </button>
+  )
+}
+
+interface PainLogProps {
+  days: DayRecord[]
+  onAdd: () => void
+  onOpen: (entry: PainEntry) => void
+}
+
+/** Every pain entry, newest first, without the workouts. */
+function PainLog({ days, onAdd, onOpen }: PainLogProps) {
+  const [shown, setShown] = useState(PAGE)
+  const painDays = days.filter((day) => day.pain.length > 0)
+  const count = painDays.reduce((sum, day) => sum + day.pain.length, 0)
+  return (
+    <>
+      <LogPainButton onClick={onAdd} />
+      <h2 className="mt-4 text-xl font-bold">
+        {count === 0 ? 'No pain entries yet' : count === 1 ? '1 pain entry' : `${count} pain entries`}
+      </h2>
+      {count === 0 && (
+        <p className="text-lg text-muted">
+          Log one with the button above. If you have past records in a file, bring them in from the Log tab
+          with “Import, sync”.
+        </p>
+      )}
+      {painDays.slice(0, shown).map((day) => (
+        <section key={day.date} className="shrink-0 overflow-hidden rounded-3xl bg-surface">
+          <h3 className="px-5 pt-4 text-base text-muted">{formatDate(day.date)}</h3>
+          {day.pain.map((entry) => (
+            <PainRow key={entry.id} entry={entry} dayBefore={day.dayBefore} onOpen={() => onOpen(entry)} />
+          ))}
+        </section>
+      ))}
+      {painDays.length > shown && (
+        <button
+          type="button"
+          onClick={() => setShown(shown + PAGE)}
+          className="flex h-16 shrink-0 items-center justify-center rounded-2xl bg-raised text-lg font-bold"
+        >
+          Show older
+        </button>
+      )}
+    </>
+  )
+}
+
+function LogPainButton({ onClick }: { onClick: () => void }) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={onClick}
+        className="flex h-16 shrink-0 items-center justify-center gap-3 rounded-2xl bg-work text-lg font-bold"
+      >
+        <Icon name="plus" /> Log pain or soreness
+      </button>
+      <p className="text-base text-muted">
+        For any day, also rest days. It doesn’t count towards your streak and isn’t copied to a Google
+        Sheet.
+      </p>
+    </>
   )
 }

@@ -67,7 +67,7 @@ export function DataScreen(props: DataScreenProps) {
       (isEmptyLog(found.log) && found.pain?.length && timers === 0
         ? ''
         : `Added ${plural(added, 'record')}${timers > 0 ? ` and ${plural(timers, 'timer session')}` : ''}. `) +
-        (found.pain?.length ? `Added ${plural(pains, 'pain record')}, shown in the Activity tab.` : '') +
+        (found.pain?.length ? `Added ${plural(pains, 'pain record')}, shown in Activity, under Pain log.` : '') +
         (nextProgram ? ` Your weekly program is now “${nextProgram.title}”.` : '') +
         (guided > 0 ? ` Added guidance to ${plural(guided, 'exercise')}.` : '') +
         (skipped > 0 ? ` Left out ${skipped} already in your log.` : ''),
