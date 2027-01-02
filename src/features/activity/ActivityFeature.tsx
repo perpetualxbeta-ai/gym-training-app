@@ -80,7 +80,20 @@ export function ActivityFeature({ onOpenDay }: { onOpenDay: (date: string) => vo
 
       <h2 className="mt-4 text-xl font-bold">Effort and pain</h2>
       {rated.length > 0 ? (
-        <RatingChart days={rated} />
+        <RatingChart
+          days={rated}
+          renderDay={(date) => {
+            const day = days.find((d) => d.date === date)
+            return day ? (
+              <DayCard day={day} onOpen={setOpenId} onOpenPain={setOpenPain} onOpenLog={() => onOpenDay(date)} />
+            ) : (
+              <section className="rounded-3xl bg-surface px-5 py-4">
+                <h3 className="text-base text-muted">{formatDate(date)}</h3>
+                <p className="text-lg font-bold">Nothing recorded</p>
+              </section>
+            )
+          }}
+        />
       ) : (
         <p className="text-lg text-muted">
           Rate how a timer or an exercise felt, or log pain on any day, and it shows up here.
