@@ -81,7 +81,8 @@ ratings of logged exercises, in its Sets column, but not timer sessions.
 
 ### Pain and soreness
 
-**Log pain or soreness**, under **Effort and pain**, works on any day, also without a workout: where it is, a score
+**Pain log**, at the top of the Activity tab, lists every entry without the workouts. **Log pain or soreness**, there
+and under **Effort and pain**, works on any day, also without a workout: where it is, a score
 from 0 to 10, the date, the time of day and a note. Scores use the same levels as workout ratings: 1-3 is mild, 4-6
 moderate and 7-10 severe. An entry also shows what you did the day before, as soreness often comes a day late. Tap it
 in the history to change or delete it.
